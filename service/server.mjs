@@ -71,7 +71,7 @@ export function createService(db,origin,now=Date.now) {
         const name=path==='/'?'index.html':path==='/rewards/'?'rewards/index.html':path.slice(1);
         if(!files.has(name) || req.method!=='GET')return reply(404,{error:'Not found'});
         let source=await readFile(new URL('../'+name,import.meta.url),'utf8');
-        if(name==='rewards/index.html')source=source.replace('data-service="practice"','data-service="server"');
+        if(name==='rewards/index.html')source=source.replace(/data-service="league" data-league="[^"]+"/,'data-service="server"');
         res.writeHead(200,{'Content-Type':mime[name.split('.').at(-1)]+'; charset=utf-8'});
         return res.end(source);
       }

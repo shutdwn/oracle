@@ -7,7 +7,11 @@ const cash=n=>'$'+(n/1000000).toLocaleString('en-US',{minimumFractionDigits:2,ma
 const amount=n=>coins(n)+' SOL';
 const side=x=>x==='yes'?'Yes':'No';
 const icons={BTC:'₿',SOL:'≋',ETH:'♦'};
-const shared=document.documentElement.dataset.service==='server';
+const {service,league:endpoint}=document.documentElement.dataset;
+const remote=service==='league' && !!endpoint;
+const shared=remote||service==='server';
+const deviceSlot='oracle.league.device.v1';
+let deviceKey,lifetime=false;
 let storage,name;
 try {
   storage=localStorage;
@@ -35,8 +39,38 @@ function dialog(title,body) {
   el('detail').innerHTML=body;
   el('modal').showModal();
 }
+function saveDevice(key) {
+  try{
+    storage.setItem(deviceSlot,key);
+    if(storage.getItem(deviceSlot)!==key)throw Error();
+  }catch{throw Error('Allow browser storage to keep your league profile, or choose Practice.')}
+  deviceKey=key;
+}
+function device(){
+  const saved=storage?.getItem(deviceSlot);
+  if(deviceKey && deviceKey!==saved)throw Error('Your profile changed in another tab. Reload the page.');
+  if(!saved)saveDevice(Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join(''));
+  else deviceKey=saved;
+  return deviceKey;
+}
+async function leagueRequest(action={type:'state'},key=device()){
+  check(/^[a-f0-9]{64}$/.test(key),'Enter your 64-character recovery code.');
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),15000);
+  try{
+    const result=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
+      cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal,body:JSON.stringify({key,action})});
+    const json=await result.json();
+    check(result.ok,json.error||'League temporarily unavailable. Please retry.');
+    return json;
+  }catch(e){
+    if(e.name==='AbortError'||e instanceof TypeError)throw Error('Unable to reach the league. Check your connection and retry.');
+    throw e;
+  }finally{clearTimeout(timer)}
+}
 async function api(req) {
   if(practice)return demo(req);
+  if(remote)return leagueRequest(req);
   const result=await fetch('/api/rewards/state',req?{
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(req)
   }:{cache:'no-store'});
@@ -68,7 +102,7 @@ function events() {
   const r=data.round,n=Object.keys(data.mine).length;
   const action=practice?(r.done?btn('next','Next day →','','primary'):n?btn('finish','Reveal practice results','','mint'):''):'<span class="pill" id="deadline"></span>';
   let out=title(r.done?'Round results':'Make a prediction',
-    iso(r.start)+' · '+(practice?'Practice day':'Locks 18:00 UTC · Results 00:00 UTC')+' · '+n+'/'+r.events.length+' sealed',action);
+    iso(r.start)+' · '+(practice?'Practice day':remote?'Locks 23:55 UTC · Results after 00:00 UTC':'Locks 18:00 UTC · Results 00:00 UTC')+' · '+n+'/'+r.events.length+' sealed',action);
   if(r.done && data.score)out+='<div class="info">'+data.score.hits+' correct · +'+data.score.points+' points · '+amount(data.score.award)+' simulated reward</div>';
   out+='<div class="grid">'+r.events.map(e=>{
     const entry=data.mine[e.id];
@@ -83,10 +117,19 @@ function events() {
     return '<article class="card"><div class="line"><div class="symbol"><span class="badge '+e.asset+'">'+icons[e.asset]+'</span>'+e.asset+' / USD</div>'+tag(label)+'</div>'+
       '<h3>Will '+e.asset+' close above '+cash(e.level)+'?</h3><p class="note">'+(e.shift?'Community target · 100 pts':'Daily opening price · Ties count as No')+'</p>'+foot+'</article>';
   }).join('')+'</div>';
-  return out+'<p class="note">'+(practice?'Practice uses fictional prices and three example players. Seal an answer, then reveal the day early.':'One answer per question. Your sealed choices become public under your player alias after settlement.')+'</p>'+
+  return out+'<p class="note">'+(practice?'Practice uses fictional prices and three example players. Seal an answer, then reveal the day early.':(remote?'We compare the next Coinbase daily opening price with the target. ':'')+'One answer per question. Your sealed choices become public under your player alias after settlement.')+'</p>'+
     (data.history.length?'<div class="panel">'+title('Latest round',iso(data.history[0].start),btn('tab','View rewards →','Rewards'))+'</div>':'');
 }
 function league(){
+  if(remote&&!practice){
+    const board=lifetime?data.allTime:data.league;
+    return title(lifetime?'All-time league':'Weekly league',lifetime?'All settled rounds':iso(data.monday)+' – '+iso(data.monday+6*DAY)+' · UTC',
+      btn('period',lifetime?'View weekly':'View all-time'))+
+      (board.length?'<div class="panel">'+board.map(x=>row('<b>'+x.position+'. '+displayName(x)+'</b> &nbsp; '+
+        (x.played?x.hits+'/'+x.played+' correct':'Awaiting results'),x.points+' pts',x.me?'me':'')).join('')+'</div>':
+        empty('No entries yet. Seal a prediction in Today to join the leaderboard.'))+
+      '<p class="note">Top 100 and your rank · 100 points per correct answer. The week starts Monday at 00:00 UTC. All-time points stay on your profile.</p>';
+  }
   return title('Weekly league',iso(data.monday)+' – '+iso(data.monday+6*DAY)+' · 100 points per correct prediction')+
     (data.league.length?'<div class="panel">'+data.league.map((x,i)=>row('<b>'+(i+1)+'. '+displayName(x)+'</b> &nbsp; '+x.hits+'/'+x.played+' correct',x.points+' pts',x.me?'me':'')).join('')+'</div>':
     empty('Standings appear after the first round settles.'))+
@@ -110,7 +153,7 @@ function rewards(){
    '<p style="margin-top:16px">These balances have no monetary value. There are no deposits or withdrawals.</p></div>'+
    '<h3>Prediction history</h3>'+(mine.length?'<div class="panel">'+mine.map(h=>row(iso(h.start)+' · '+h.mine.hits+'/'+h.mine.played+' correct',
    '+'+h.mine.points+' pts · '+amount(h.mine.award)+' '+btn('audit','Details',h.start))).join('')+'</div>':empty('Results from your last 30 rounds will appear here.'))+
-   (practice?'':data.address?'<p>Signed in with '+short(data.address)+'.</p>':'<p class="note">Guest access lasts 30 days in this browser. Link a new wallet to recover your profile on another device.</p>');
+   (practice?'':remote?'<p class="note">Your points are saved on the server. Keep your private recovery code before changing devices or clearing site data.</p>'+btn('account','Manage profile'):data.address?'<p>Signed in with '+short(data.address)+'.</p>':'<p class="note">Guest access lasts 30 days in this browser. Link a new wallet to recover your profile on another device.</p>');
 }
 function treasury(){
   const r=data.round;
@@ -123,16 +166,16 @@ function treasury(){
 }
 function render(){
   const d=data,r=d.round;
-  el('mode').textContent=practice?'Practice · Simulated SOL':(r?.source||'Waiting for feed')+' · Test rewards';
+  el('mode').textContent=practice?'Practice · Simulated SOL':remote?'Shared league · Coinbase · Simulated SOL':(r?.source||'Waiting for feed')+' · Test rewards';
   el('account').hidden=practice;
-  el('account').textContent=d.address?short(d.address):'Connect wallet';
+  el('account').textContent=remote?'@'+d.alias:d.address?short(d.address):'Connect wallet';
   el('switch').hidden=!shared;
   el('switch').textContent=practice?'Shared league':'Practice';
   el('reset').hidden=!practice;
   el('foot').textContent=practice?(d.saved?'Practice only · Saved on this device':'Practice only · Storage unavailable'):
-    'Test league · No real payouts · @'+d.alias;
-  el('numbers').innerHTML=stat('Daily pool',r?amount(BigInt(r.pool)+BigInt(r.carry)):'—')+
-    stat('Your points',d.points)+stat('Players',d.participants);
+    (remote?'Shared league':'Test league')+' · No real payouts · @'+d.alias;
+  el('numbers').innerHTML=stat(remote&&!practice?'Simulated pool':'Daily pool',r?amount(BigInt(r.pool)+BigInt(r.carry)):'—')+
+    stat('Your points',d.points)+stat(remote&&!practice?'Playing today':'Players',d.participants);
   el('tabs').innerHTML=tabs.map(t=>btn('tab',t,t,section===t?'active':'')).join('');
   el('content').innerHTML=r?({Today:events,League:league,Community:communityPage,Rewards:rewards,Treasury:treasury})[section]():
     empty('Waiting for verified opening prices. Practice mode is available while the feed is offline.');
@@ -144,6 +187,7 @@ async function audit(){
     check(saved,'Enable browser storage to export practice results.');
     return {mode:'Practice',rounds:saved.rounds.slice(-31).map(r=>({...r,players:saved.names}))};
   }
+  if(remote)return leagueRequest({type:'audit'});
   const response=await fetch('/api/rewards/audit');
   check(response.ok,'Unable to load the public ledger.');
   return response.json();
@@ -166,10 +210,32 @@ async function wallet(which){
   const signature=btoa(String.fromCharCode(...(signed.signature||signed)));
   await refresh({type:'verify',address,signature},'Wallet verified.');
 }
+function profile(){
+  dialog('League profile','<p>Playing as <b>@'+esc(data.alias)+'</b>. Your name is public. Change it once every 24 hours.</p>'+
+    '<label for="handle">Player name</label><input id="handle" maxlength="18" autocomplete="off" placeholder="3–18 letters, digits or underscores">'+
+    btn('rename','Save name','','primary')+'<hr><h3>Keep your progress</h3>'+
+    (data.registered?'<p>Save your private code before clearing browser data. Anyone with the code can access this profile. Never share it.</p>'+btn('reveal','Show recovery code'):
+     '<p>Save a name or seal your first prediction to create a profile and unlock your recovery code.</p>')+
+    '<p>Already played on another device?</p>'+btn('recover','Restore profile'));
+}
 async function act(t,v) {
   const r=data?.round;
   switch(t) {
-    case 'tab':section=v;render();break;
+    case 'tab':section=v;render();
+      if(remote&&!practice && (v==='League'||v==='Community'||Date.now()-lastTime>60000))await refresh();
+      break;
+    case 'period':lifetime=!lifetime;render();break;
+    case 'rename':await refresh({type:'rename',alias:el('handle').value.trim()},'Name saved. Open your profile to save your recovery code.');break;
+    case 'reveal':dialog('Private recovery code','<p>Keep this code in a password manager. Never post it or send it to anyone.</p><div class="code">'+esc(device())+'</div>');break;
+    case 'recover':dialog('Restore profile','<p>This switches profiles on this device. Save your current code first. Points cannot be merged.</p>'+
+      '<label for="savedCode">Private recovery code</label><input type="password" autocomplete="off" id="savedCode" maxlength="64" spellcheck="false">'+
+      btn('restore','Restore profile','','primary'));break;
+    case 'restore':{
+      const code=el('savedCode').value.trim().toLowerCase();
+      el('savedCode').value='';
+      const recovered=await leagueRequest({type:'restore'},code);
+      saveDevice(code);data=recovered;lastTime=Date.now();render();notice('Profile restored.');break;
+    }
     case 'pick':{
       const [id,answer]=v.split(':');
       const e=r.events.find(x=>x.id===id);
@@ -178,7 +244,7 @@ async function act(t,v) {
     }
     case 'seal':{
       const [id,answer]=v.split(':');
-      await refresh({type:'pick',round:r.start,id,side:answer},'Prediction sealed.');break;
+      await refresh({type:'pick',round:r.start,id,side:answer},remote&&!practice?'Prediction saved. Click your @name to back up your profile.':'Prediction sealed.');break;
     }
     case 'finish': await refresh({type:'finish'});break;
     case 'next': await refresh({type:'next'});break;
@@ -186,9 +252,14 @@ async function act(t,v) {
     case 'vote':await refresh({type:'vote',round:r.start,id:v},'Vote saved.');break;
     case 'reset':dialog('Reset practice?', '<p>This clears local practice rounds and points only.</p><div class="actions">'+btn('cancel','Keep results')+btn('clear','Clear practice','','primary')+'</div>');break;
     case 'clear':section='Today';await refresh({type:'reset'});break;
-    case 'switch':practice=!practice;section='Today';await refresh();break;
-    case 'rules':dialog('How rewards work','<p>Choose Yes or No before 18:00 UTC. Each correct answer earns 100 Oracle Points. At 00:00 UTC, the next opening price settles the previous day. Equality counts as No.</p><p>Your share equals your daily points divided by all daily points. With 200 out of 800 points you get 25% of that day’s pool. No winners? The pool rolls over.</p><p>Classic predictions and Battles are self-rated and stay outside this league. Entry is free. No token purchase, stake or transfer.</p><p>Practice has simulated prices and example players. The shared league uses the source displayed above. All rewards are simulations with no cash value.</p>');break;
-    case 'account':dialog(data.address?'Wallet profile':'Connect a wallet',data.address?
+    case 'switch':{
+      const previous=section;
+      practice=!practice;section='Today';
+      try{await refresh()}catch(e){practice=!practice;section=previous;throw e}
+      break;
+    }
+    case 'rules':dialog('How rewards work','<p>'+(practice?'Choose Yes or No, then reveal practice results.':remote?'Seal your prediction before 23:55 UTC. The next Coinbase opening price settles the round after 00:00 UTC.':'Choose Yes or No before 18:00 UTC. The next opening price settles the round at 00:00 UTC.')+' Each correct answer earns 100 Oracle Points. Equality counts as No.</p><p>Your share equals your daily points divided by all daily points. With 200 out of 800 points you get 25% of that day’s pool. No winners? The pool rolls over.</p><p>Classic predictions and Battles are self-rated and stay outside this league. Entry is free. No token purchase, stake or transfer.</p><p>Practice has simulated prices and example players. The shared league uses the source displayed above. All rewards are simulations with no cash value.</p>');break;
+    case 'account':if(remote&&!practice){profile();break}dialog(data.address?'Wallet profile':'Connect a wallet',data.address?
       '<p>'+esc(data.address)+'</p><p>Sign out of this browser and start a guest session.</p>'+btn('logout','Sign out'):
       '<p>Sign a one-time message. No transaction or token balance is required. If the wallet already has a profile, signing in switches to it. Guest scores cannot be merged.</p><div class="actions">'+btn('wallet','Phantom','Phantom','primary')+btn('wallet','Solflare','Solflare')+'</div>');break;
     case 'wallet':await wallet(v);break;
@@ -205,18 +276,32 @@ async function act(t,v) {
 document.addEventListener('click',async event=>{
   const b=event.target.closest('button');
   if(!b || busy)return;
-  if(el('modal').open)el('modal').close();
+  if(el('modal').open){
+    el('modal').close();
+    if(b.dataset.act!=='rename' && b.dataset.act!=='restore')el('detail').innerHTML='';
+  }
   notice('');
   busy=true;
   try {await act(b.dataset.act||b.id,b.dataset.value)}
   catch(e){notice(e.message,true);el('notice').scrollIntoView({block:'nearest'})}
   finally{busy=false}
 });
-refresh().catch(e=>{notice(e.message,true);el('content').innerHTML=btn('retry','Try again')});
+busy=true;
+refresh().catch(e=>{
+  notice(e.message,true);
+  el('mode').textContent='League unavailable';
+  el('content').innerHTML=btn('retry','Try again')+(shared?btn('switch','Play local practice'):'');
+}).finally(()=>{busy=false});
 setInterval(clock,1000);
 setInterval(async()=>{
-  if(practice || busy || document.hidden || el('modal').open || section==='Community')return;
+  if(!data || practice || busy || document.hidden || el('modal').open)return;
+  const asset=el('asset')?.value,shift=el('shift')?.value;
+  if(section==='Community' && ['asset','shift'].includes(document.activeElement?.id))return;
   busy=true;
-  try{await refresh()}catch{notice('Connection interrupted. Showing the last known results.',true)}
+  try{
+    await refresh();
+    if(asset && el('asset')){el('asset').value=asset;el('shift').value=shift}
+    if(el('notice').textContent?.startsWith('Connection interrupted.'))notice('');
+  }catch{notice('Connection interrupted. Showing the last known results.',true)}
   finally{busy=false}
-},30000);
+},60000);

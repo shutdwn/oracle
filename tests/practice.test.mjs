@@ -5,6 +5,8 @@ import {bundle} from '../scripts/offline.mjs';
 
 test('offline build runs the full practice flow with a minimal DOM and no network', async()=>{
   const html=await bundle();
+  assert.match(html,/data-service="practice"/);
+  assert.doesNotMatch(html,/supabase\.co|data-league=/);
   const ids=new Map([...html.matchAll(/ id="(\w+)"/g)].map(m=>[m[1],{id:m[1]}]));
   const modal=ids.get('modal');
   modal.showModal=()=>modal.open=true;
