@@ -1,0 +1,6 @@
+[programs.localnet]
+oracle_rewards = "66qBFqnmQAYBDCX35gmY4Du9TY3VLgvAu2M7s3e6YYfA"
+
+[provider]
+cluster = "Localnet"
+wallet = "~/.config/solana/id.json"

@@ -144,6 +144,13 @@ small,.meta{font-size:.81rem;color:var(--muted)}
 footer{gap:24px;border-top:1px solid var(--line);padding:16px 0 28px;color:var(--muted);justify-content:center}
 footer button{padding:0;font-size:.86rem;font-weight:500}
 footer button:hover{color:var(--accent)}
+.socials{display:flex;align-items:center;justify-content:center;gap:12px}
+.socials span{font-size:.8rem;font-weight:600;color:var(--muted)}
+.socials a{display:inline-flex;align-items:center;gap:7px;text-decoration:none;min-height:42px;padding:0 13px;border-radius:13px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:.86rem;font-weight:650;white-space:nowrap}
+.socials a:hover,.socials a:focus-visible{color:#6923da;background:#f3edff;border-color:#d8c4ff}
+.socials a:focus-visible{outline:3px solid #955aff;outline-offset:2px}
+@media(max-width:780px){footer .socials{flex-basis:100%;margin-top:4px}}
+@media(min-width:781px){footer .socials{margin-left:auto}footer{flex-wrap:wrap}}
 dialog{border:none;border-radius:26px;color:var(--ink);background:white;width:544px;max-width:calc(100vw - 28px);max-height:91dvh;box-shadow:0 12px 110px #200d4c36,0 2px 6px #38256115;padding:0;overflow:hidden}
 dialog::backdrop{backdrop-filter:blur(6px);background:#150c393e}
 dialog[open]{display:flex;flex-direction:column}
@@ -306,6 +313,12 @@ button.rankrow>span:first-child{background:#f6f4fa;border-radius:11px;display:gr
 @media(max-width:355px){#rail{padding-inline:5px;gap:1px}.navbtn{width:39px}.arenaNav button:not(.chip){font-size:.74rem}.versus{width:31%;right:2%}#arena .profileline .idClock{display:none}}
 
 </style>
+<style>
+.arenaNav .rewards-entry{margin-left:auto;color:#29154c;border:1px solid #b2e8d7;background:#defff3}
+.arenaNav .rewards-entry:hover{background:#bdfbe5}
+@media(max-width:600px){.arenaNav .rewards-entry{font-size:.8rem;gap:4px;padding:0 6px;min-height:43px;border-radius:12px}.rewards-entry .icon{width:15px}}
+@media(max-width:440px){.arenaNav{display:grid;grid-template-columns:1fr 1fr}.arenaNav .rewards-entry{margin:0}.arenaNav[hidden]{display:none}}
+</style>
 </head>
 <body>
 <nav aria-label="Navigation" id="rail">
@@ -349,7 +362,16 @@ button.rankrow>span:first-child{background:#f6f4fa;border-radius:11px;display:gr
   </div>
   <div id="cards"></div><div id="bottom"></div>
  </section>
- <footer><button data-go="info">How it works</button><button data-go="backup">My data</button><button data-go="proof">Verify a prediction</button></footer>
+ <footer><button data-go="info">How it works</button><button data-go="backup">My data</button><button data-go="proof">Verify a prediction</button>
+  <div class="socials" role="group" aria-label="Socials">
+   <span>Socials</span>
+   <a href="https://x.com/oracletechsol" target="_blank" rel="noopener noreferrer" aria-label="Follow @oracletechsol on X (opens in a new tab)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-7.4 8.47L23.3 22h-6.8l-5.32-6.96L5.1 22H2l7.72-8.83L1.4 2h6.98l4.8 6.35L18.9 2Zm-1.1 18h1.92L7.34 3.9H5.28L17.8 20Z"/></svg>
+    @oracletechsol
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12 12 4M4 4h8v8"/></svg>
+   </a>
+  </div>
+ </footer>
 </main></div>
 <dialog id="dialog" aria-labelledby="dialogTitle"><div class="bar dhead"><h2 id="dialogTitle"></h2><button data-go="close" title="Close" aria-label="Close" class="flat"><i data-i="x"></i></button></div><div id="panel"></div></dialog>
 <input type="file" id="read" accept=".json,application/json" hidden>
@@ -665,6 +687,7 @@ const Arena=(()=>{
    nav.hidden=!(top||home||battle||profile);
    nav.innerHTML=top?btn('solo','Predictions',!showingRanks?'chip current':'chip')+btn('board','Battles',showingRanks?'chip current':'chip'):
      go('battles','Battles'+(home?'<small>NEW</small>':''),battle?'selected':'','','battle')+btn('mystery','Mystery','','','star')+go('identity','Oracle ID',profile?'selected':'','','users');
+   if (!nav.hidden) nav.insertAdjacentHTML('beforeend','<a class="button rewards-entry" href="./rewards/index.html">'+icon('cup')+'Rewards</a>');
    $('board').hidden=battle||profile||(top&&showingRanks);$('arena').hidden=!$('board').hidden;
    if(!$('board').hidden)return false;
    $('find').hidden=true;

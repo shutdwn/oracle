@@ -1,0 +1,9 @@
+.env
+.env.*
+*.sqlite*
+*.db*
+node_modules/
+target/
+.anchor/
+*.keypair.json
+*-keypair.json

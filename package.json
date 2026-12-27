@@ -1,0 +1,8 @@
+{
+  "name": "oracle-rewards-pilot",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": { "start": "node service/server.mjs", "test": "node --test tests/*.test.mjs" },
+  "optionalDependencies": { "pg": "^8.16.3" }
+}
