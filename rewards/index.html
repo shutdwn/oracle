@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-service="practice">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f6ff">
+<meta name="referrer" content="no-referrer">
+<title>Rewards · Oracle</title>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<header>
+  <a id="home" href="../index.html" aria-label="Back to Oracle">
+    <svg viewBox="0 0 44 44" width="40" height="40" aria-hidden="true">
+      <rect width="44" height="44" rx="14" fill="#7930f6"/>
+      <circle cx="22" cy="23" r="12" fill="none" stroke="white" stroke-width="2.5"/>
+      <path d="M22 15v8l6 3" stroke="white" fill="none" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M30 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#4fffc2"/>
+    </svg>oracle<span>.</span>
+  </a>
+  <span class="label">Rewards</span>
+  <div class="right"></div>
+  <button id="switch" hidden>Practice</button>
+  <button id="account" class="outline" hidden>Connect wallet</button>
+  <button id="rules">How it works</button>
+</header>
+<main>
+  <section class="hero">
+    <div class="intro">
+      <div class="tag" id="mode">Practice mode</div>
+      <h1>Daily challenges</h1>
+      <p>Free to enter. No token or deposit required.</p>
+      <div id="numbers" class="numbers"></div>
+    </div>
+    <svg class="art" viewBox="0 0 360 270" aria-hidden="true">
+      <defs>
+        <linearGradient id="purple" x2=".7" y2="1"><stop stop-color="#cba1ff"/><stop offset=".45" stop-color="#9657ff"/><stop offset="1" stop-color="#5f19df"/></linearGradient>
+        <linearGradient id="mint" x2=".6" y2="1"><stop stop-color="#bbffe7"/><stop offset=".7" stop-color="#42f2c3"/><stop offset="1" stop-color="#15bd9c"/></linearGradient>
+        <linearGradient id="rim" x2=".6" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d8c4ff"/></linearGradient>
+        <path id="spark" d="M0-18 Q3-4 17 0 Q3 4 0 18 Q-3 4-17 0 Q-3-4 0-18"/>
+      </defs>
+      <g fill="none" stroke="white" stroke-width="2" opacity=".75" transform="rotate(-21 180 132)">
+        <ellipse cx="180" cy="132" rx="173" ry="65"/><ellipse cx="180" cy="132" rx="195" ry="83"/>
+      </g>
+      <g transform="rotate(10 185 137)">
+        <path d="M134 148l-26 96 37-12 22 24 22-90 19 83 24-24 34 10-34-95z" fill="#5319c1"/>
+        <path d="M130 143l-26 96 37-12 22 24 22-90 19 83 24-24 34 10-34-95z" fill="url(#purple)"/>
+        <circle cx="187" cy="119" r="87" fill="#6326c8"/>
+        <circle cx="181" cy="111" r="87" fill="url(#purple)" stroke="#c798ff" stroke-width="3"/>
+        <circle cx="181" cy="111" r="73" fill="url(#rim)"/>
+        <circle cx="181" cy="111" r="64" fill="url(#purple)" stroke="#8144ec" stroke-width="3"/>
+        <path d="M183 62q5 0 16 28l29 4q10 1 2 11l-20 20 6 28q1 11-10 5l-25-14-26 14q-10 4-8-5l4-28-19-21q-8-9 1-10l31-4q12-29 19-28" fill="#521eb8"/>
+        <path d="M180 56q5 0 16 28l29 4q10 1 2 11l-20 20 6 28q1 11-10 5l-25-14-26 14q-10 4-8-5l4-28-19-21q-8-9 1-10l31-4q12-29 19-28" fill="url(#mint)" stroke="#caffef" stroke-width="2"/>
+        <g fill="#291552"><ellipse cx="164" cy="107" rx="4" ry="7"/><ellipse cx="192" cy="107" rx="4" ry="7"/></g>
+        <path d="M171 119q7 10 14 0" stroke="#291552" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </g>
+      <use href="#spark" x="55" y="91" fill="url(#mint)"/><use href="#spark" x="294" y="51" fill="#ffbd35"/>
+      <use href="#spark" x="303" y="170" fill="url(#purple)"/><circle cx="81" cy="191" r="7" fill="#fff"/>
+    </svg>
+  </section>
+  <nav id="tabs" aria-label="Reward sections"></nav>
+  <div id="notice" role="status" hidden></div>
+  <section id="content" aria-live="polite"><p>Loading challenges…</p></section>
+  <footer><span id="foot">Practice data · No monetary value</span><button id="reset" hidden>Reset practice</button></footer>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle">
+  <div class="line"><h2 id="modalTitle"></h2><button id="dismiss" aria-label="Close">×</button></div>
+  <div id="detail"></div>
+</dialog>
+<script type="module" src="./ui.mjs"></script>
+</body>
+</html>

@@ -306,6 +306,12 @@ button.rankrow>span:first-child{background:#f6f4fa;border-radius:11px;display:gr
 @media(max-width:355px){#rail{padding-inline:5px;gap:1px}.navbtn{width:39px}.arenaNav button:not(.chip){font-size:.74rem}.versus{width:31%;right:2%}#arena .profileline .idClock{display:none}}
 
 </style>
+<style>
+.arenaNav .rewards-entry{margin-left:auto;color:#29154c;border:1px solid #b2e8d7;background:#defff3}
+.arenaNav .rewards-entry:hover{background:#bdfbe5}
+@media(max-width:600px){.arenaNav .rewards-entry{font-size:.8rem;gap:4px;padding:0 6px;min-height:43px;border-radius:12px}.rewards-entry .icon{width:15px}}
+@media(max-width:440px){.arenaNav{display:grid;grid-template-columns:1fr 1fr}.arenaNav .rewards-entry{margin:0}.arenaNav[hidden]{display:none}}
+</style>
 </head>
 <body>
 <nav aria-label="Navigation" id="rail">
@@ -665,6 +671,7 @@ const Arena=(()=>{
    nav.hidden=!(top||home||battle||profile);
    nav.innerHTML=top?btn('solo','Predictions',!showingRanks?'chip current':'chip')+btn('board','Battles',showingRanks?'chip current':'chip'):
      go('battles','Battles'+(home?'<small>NEW</small>':''),battle?'selected':'','','battle')+btn('mystery','Mystery','','','star')+go('identity','Oracle ID',profile?'selected':'','','users');
+   if (!nav.hidden) nav.insertAdjacentHTML('beforeend','<a class="button rewards-entry" href="./rewards/index.html">'+icon('cup')+'Rewards</a>');
    $('board').hidden=battle||profile||(top&&showingRanks);$('arena').hidden=!$('board').hidden;
    if(!$('board').hidden)return false;
    $('find').hidden=true;
