@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {Script} from 'node:vm';
+const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
+
+test('home links to practice and both footers open the Oracle X profile safely',async()=>{
+  const home=await read('index.html'), rewards=await read('rewards/index.html');
+  assert.match(home,/class="button rewards-entry" href="\.\/rewards\/index.html"/);
+  assert.match(rewards,/data-service="practice"/);
+  assert.match(rewards,/href="\.\.\/index.html"/);
+  for(const page of [home,rewards]){
+    const footer=page.match(/<footer>[\s\S]*?<\/footer>/)?.[0];
+    assert.ok(footer);
+    assert.match(footer,/>Socials</);
+    const links=[...footer.matchAll(/<a href="https:\/\/x\.com\/oracletechsol"[^>]*>/g)];
+    assert.equal(links.length,1);
+    assert.match(links[0][0],/target="_blank"/);
+    assert.match(links[0][0],/rel="noopener noreferrer"/);
+  }
+  for(const block of home.matchAll(/<script>([\s\S]*?)<\/script>/g))new Script(block[1]);
+});
