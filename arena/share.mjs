@@ -4,7 +4,9 @@ export async function shareCard(p,win,link){
  canvas.width=1200;canvas.height=630;
  const c=canvas.getContext('2d');
  const g=c.createLinearGradient(0,0,1200,630);
- g.addColorStop(0,'#2b106a');g.addColorStop(.75,'#7327e9');g.addColorStop(1,'#9952fb');
+ const palettes=[['#2b106a','#7327e9','#9952fb'],['#60104f','#c94740','#ce770f'],['#062943','#007478','#08716a'],['#49186b','#992da5','#9b42da'],['#1c176a','#3051b2','#057c80'],['#6d195a','#ac2464','#bc5158'],['#100f24','#252054','#5641a1']];
+ const colors=palettes[p.look&&p.look%5===0?p.look/5:0];
+ g.addColorStop(0,colors[0]);g.addColorStop(.75,colors[1]);g.addColorStop(1,colors[2]);
  c.fillStyle=g;c.fillRect(0,0,1200,630);
  const text=(s,x,y,n,col='#ffffff',max=1080)=>{
   c.font='800 '+n+'px system-ui,sans-serif';c.fillStyle=col;c.fillText(s,x,y,max);

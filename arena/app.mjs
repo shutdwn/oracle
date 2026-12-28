@@ -1,4 +1,8 @@
-import {shareCard,saveCard,shareImage} from './share.mjs';
+import {watchQuotes,paintQuotes} from './ticker.mjs';
+import {buildHub,questRows,styleFor,styledFace,level} from './progress.mjs';
+import {duelsPage,duelForm} from './duels.mjs';
+import {observe,inbox} from './alerts.mjs';
+import {shareCard,saveCard,shareImage} from './share.mjs?v=season3';
 import {rank,stats,badges,tiers,modes,fmt,coins,esc,stamp,clock,avatar,rounds,medal} from './model.mjs';
 const $=id=>document.getElementById(id);
 const url=document.documentElement.dataset.league;
@@ -17,11 +21,50 @@ const meter=p=>'<div class="meter"><i style="width:'+p+'%"></i></div>';
 const line=(x,y)=>'<div class="line row"><span>'+x+'</span><b>'+y+'</b></div>';
 const face=(v=0)=>'<span class="face f'+v+'">'+avatar[v]+'</span>';
 const linked=p=>p.verified?' <span class="verified" title="Wallet linked" aria-label="Wallet linked">✓</span>':'';
-const player=p=>'<a class="player" href="#player/'+p.id+'">'+face(p.avatar)+'<b>@'+esc(p.alias)+linked(p)+'</b></a>';
+const player=p=>'<a class="player" href="#player/'+p.id+'">'+styledFace(p)+'<b>@'+esc(p.alias)+linked(p)+'</b></a>';
 const coin=s=>'<span class="coin '+s+'">'+(s==='SOL'?'<svg viewBox="0 0 32 32" width="28" aria-hidden="true"><defs><linearGradient id="sol" x2=".3" y2="1"><stop stop-color="#13ffc5"/><stop offset="1" stop-color="#ad4aff"/></linearGradient></defs><path d="M7 5H30L25 10H2ZM2 14H25L30 19H7ZM7 23H30L25 28H2Z" fill="url(#sol)"/></svg>':s==='BTC'?'₿':'♦')+'</span>';
 const baseURL='https://shutdwn.github.io/oracle/';
 let key,data,a,me,all,mode,screen='play',focusId,period='season',busy=false,offset=0,noticeTimer,nextRefresh=0,card;
 const now=()=>Date.now()+offset;
+const tools={btn,title,label,line,empty,player,pill,meter};
+const hub=buildHub(tools);
+let room,ref;
+const referralKey='oracle.invite.v1';
+function theme(){
+ const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
+ document.documentElement.dataset.theme=theme;
+ try{localStorage.setItem('oracle.theme',theme)}catch{}
+}
+function more(){
+ show('Explore Oracle','<div class="explore">'+
+ [['pass','✦','Season Pass & daily quests'],['duels','⚔','Private duels & PvP'],['insights','◫','Oracle Intelligence'],['invite','↗','Invite friends'],['token','◎','Token dashboard'],['me','♙','Profile & history']].map(([id,icon,n])=>'<a href="#'+id+'"><span>'+icon+'</span>'+n+'</a>').join('')+
+ '<a href="./classic.html"><span>◷</span>Classic & Battles</a><a href="./rewards/index.html?practice"><span>✧</span>Practice</a></div>');
+}
+function strip(){
+ $('shortcuts').hidden=screen!=='play';
+ const q=questRows(a,now());
+ $('shortcuts').innerHTML='<a href="#pass"><span>✦</span> Season Pass <b>Lv. '+level(me.points)+'</b></a><a href="#pass"><span>✓</span> Daily quests <b>'+q.done+'/4</b></a><a href="#insights"><span>◫</span> Intelligence</a><a href="#invite"><span>↗</span> Invite friends</a><a href="#token"><span>◎</span> Token</a>';
+ $('inviteMsg').hidden=!ref||data.registered;
+ if(ref&&!data.registered)$('inviteMsg').innerHTML='You’re using a referral link. After 3 completed rounds the inviter earns 50 XP. '+btn('skipRef','Skip referral','','link');
+}
+function referralReset(){
+ ref=undefined;try{localStorage.removeItem(referralKey)}catch{}
+}
+function roomChoice(){
+ const choices=names.map(name=>$('detail').querySelector('input[name="'+name+'"]:checked')?.value||'').join('');
+ check(choices.length===3,'Pick a direction for all three coins.');
+ return choices;
+}
+async function copied(url,msg){
+ try{await navigator.clipboard.writeText(url);toast(msg)}
+ catch{show('Copy this link','<code>'+esc(url)+'</code>')}
+}
+function valueInfo(e,r){
+ const eligible=e.id==='community'||mode==='weekly'||(a.used?.[mode]||0)<3;
+ return '<div class="chart" data-quote="'+e.asset+'" data-target="'+e.level+'" data-choice="'+(r.votes[e.id]?.side||'')+'"></div>'+
+   (!r.votes[e.id]&&now()<r.lock?'<small class="rp">'+(eligible?'Correct pick · +10 RP':'XP only · RP limit reached')+'</small>':'');
+}
+
 function storeKey(x){
   try{localStorage.setItem(slot,x);if(localStorage.getItem(slot)!==x)throw Error();key=x}
   catch{throw Error('Enable browser storage to save your profile.')}
@@ -38,7 +81,7 @@ async function request(action={},id=getKey()){
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),16000);
   try{
-    const response=await fetch(url,{method:'POST',body:json({key:id,action:{type:'state',version:2,focus:focusId,...action}}),
+    const response=await fetch(url,{method:'POST',body:json({key:id,action:{type:'state',version:2,season:'zero',focus:focusId,room,ref,...action}}),
       headers:{'Content-Type':'application/json'},signal:controller.signal,credentials:'omit',cache:'no-store',redirect:'error'});
     const result=await response.json();
     check(response.ok,result.error||'League unavailable. Try again.');
@@ -70,6 +113,9 @@ function accept(result){
   data=result;a=data.arena;offset=data.now-Date.now();
   all=rounds(data);
   me={...stats,alias:data.alias,...a.account,...a.me};
+  if(data.registered&&ref)referralReset();
+  if(!a.me&&a.bonus)me.points=a.bonus;
+  observe(a,me,all,now());
   const open=Object.keys(modes).filter(k=>all[k]?.lock>now());
   if(!mode)mode=open.find(k=>all[k].events.some(e=>!all[k].votes[e.id]))||open[0]||'flash';
   $('error').hidden=true;
@@ -79,7 +125,7 @@ function accept(result){
 function profileSummary(){
   const r=rank(me.points);
   return '<div class="line"><b class="smallcap">YOUR PROGRESS</b><a href="#me" class="link">View profile →</a></div>'+
-  '<div class="person">'+face(me.avatar)+'<div><h3>'+r.name+'</h3><p>'+fmt(me.points)+' XP · '+(me.position?'Rank #'+me.position:'Unranked')+'</p></div></div>'+
+  '<div class="person">'+styledFace(me)+'<div><h3>'+r.name+'</h3><p>'+fmt(me.points)+' XP · '+(me.position?'Rank #'+me.position:'Unranked')+'</p></div></div>'+
   meter(r.pct)+'<p class="tiny">'+(r.next?fmt(r.next.min-me.points)+' XP to '+r.next.name:'Highest rank achieved')+'</p>'+
   '<a class="pool" href="#pool"><span>✦ &nbsp; Test pool</span><b>'+coins(BigInt(data.round.pool)+BigInt(data.round.carry))+' SOL →</b></a>';
 }
@@ -88,7 +134,7 @@ function predict(e,r){
   const locked=now()>=r.lock;
   const act=answer=>btn('select',(answer==='yes'?'↗ Yes':'↘ No'),[mode,r.start,e.id,answer].join(':'),answer);
   return '<article class="panel market"><div class="line"><div class="person">'+coin(e.asset)+'<div><h3>'+titles[e.asset]+'</h3><small>'+e.asset+' / USD</small></div></div>'+
-    pill('✦ +'+r.xp+' XP')+'</div><h3 class="question">Will '+e.asset+' finish above <b>'+dollar(e.level)+'</b>?</h3>'+
+    pill('✦ +'+r.xp+' XP')+'</div>'+valueInfo(e,r)+'<h3 class="question">Will '+e.asset+' finish above <b>'+dollar(e.level)+'</b>?</h3>'+
     (vote?'<div class="sentiment"><div class="line"><b>✓ Sealed · '+(vote.side==='yes'?'Yes':'No')+'</b><small>'+vote.total+' votes</small></div>'+meter(pct)+'<div class="line"><small>Yes '+pct+'%</small><small>No '+(100-pct)+'%</small></div></div>':
     '<p class="hint">'+(e.shift?'Community target':'Opening price')+' · Ties count as No</p>'+
     (locked?'<div class="locked">Entries closed</div>':'<div class="actions choices">'+act('yes')+act('no')+'</div>'))+'</article>';
@@ -124,15 +170,15 @@ function leaders(){
   const list=a.board.filter(p=>(!wk||p.active)&&((wk?p.week_rank:p.position)<=100||p.id===me.id)).sort((x,y)=>wk?x.week_rank-y.week_rank:x.position-y.position);
   return title('Leaderboard',a.people+' predictors · Top 100 and your rank. Weekly XP resets Monday at 00:00 UTC.')+
     '<div class="switcher">'+[['season','Season Zero'],['week','This week'],['all','All time']].map(([v,t])=>btn('period',t,v,period===v?'active':'')).join('')+'</div>'+
-    '<div class="panel board">'+leaderRows(list,wk)+'</div><p>Season Zero includes all predictions since the league opened. Future seasons will keep your lifetime XP.</p>';
+    hub.podium(list,wk)+'<div class="panel board">'+leaderRows(list,wk)+'</div><p>Season Zero includes all predictions since the league opened. Future seasons will keep your lifetime XP.</p>';
 }
 function profile(p,mine=false){
   if(!p)return empty('This profile is unavailable.');
   p={...stats,...p};
   const info=statsFor(p),r=rank(p.points);
   return title(mine?'My profile':'Player profile','Season Zero · '+(p.member?'Predictor #'+p.member:'Join a round to rank'),mine?btn('account','Edit profile','','primary'):'<a href="#ranks">← Leaderboard</a>')+
-   '<div class="panel"><div class="line"><div class="person big">'+face(p.avatar)+'<div><h2>@'+esc(p.alias)+linked(p)+'</h2><p>'+r.name+' · '+fmt(p.points)+' XP</p></div></div>'+
-    (p.position?'<div class="actions">'+btn('copy','Copy profile link',p.id,'soft')+(mine&&p.wins?btn('share','Share on X','','primary'):'')+'</div>':'')+'</div>'+
+   '<div class="panel profileBanner '+(styleFor(p.look).step>=2?styleFor(p.look).css:'')+'"><div class="line"><div class="person big">'+styledFace(p)+'<div><h2>@'+esc(p.alias)+linked(p)+'</h2><p>'+(styleFor(p.look).step>=3?styleFor(p.look).title+' · ':'')+r.name+' · '+fmt(p.points)+' XP</p></div></div>'+
+    (p.position?'<div class="actions">'+(mine?'<a class="soft" href="#pass">Season Pass</a>':btn('duel','Challenge',p.id,'primary'))+btn('copy','Copy profile link',p.id,'soft')+(mine&&p.wins?btn('share','Share on X','','primary'):'')+'</div>':'')+'</div>'+
     '<div class="numbers">'+label('Global rank',p.position?'#'+p.position:'—')+label('Win rate',info.rate)+label('Wins',p.wins)+label('Losses',p.played-p.wins)+label('Win streak',p.streak)+label('Best streak',p.best)+'</div>'+
     meter(r.pct)+'<p>'+(r.next?fmt(r.next.min-p.points)+' XP to '+r.next.name:'Highest rank achieved')+'</p></div>'+
     '<div class="below"><div class="panel"><h3>Achievements</h3>'+badges(p).map(([name,text,done])=>'<div class="row person '+(done?'earned':'dim')+'"><span class="token">'+(done?'✦':'○')+'</span><div><b>'+name+'</b><small>'+text+'</small></div></div>').join('')+'</div>'+
@@ -143,23 +189,24 @@ function statsFor(p){return {rate:p.played?Math.round(p.wins*100/p.played)+'%':'
 function historyList(){
   return '<div class="panel history"><h3>Prediction history</h3>'+
     (a.calls.map((c,i)=>'<div class="row record"><div><b>'+c.asset+' · '+modes[c.mode].name+'</b><small>'+stamp(c.end)+' UTC</small></div>'+
-    '<div>Above '+dollar(c.target)+' · '+(c.side==='yes'?'Yes':'No')+'<small>'+(c.close?'Finished at '+dollar(c.close):'Awaiting result')+'</small></div>'+
+    '<div>Above '+dollar(c.target)+' · '+(c.side==='yes'?'Yes':'No')+'<small>'+(c.close?'Finished at '+dollar(c.close)+(a.history?.[i]?.end===c.end?' · '+a.history[i].rp+' RP':''):'Awaiting result')+'</small></div>'+
     (c.hit===null?pill('Pending'):c.hit?btn('share','+'+c.xp+' XP · Share',i,'soft'):pill('Miss','off'))+'</div>').join('')||empty('Seal your first prediction in the Arena.'))+'</div>';
 }
 function pool(){
   const r=data.round,budget=BigInt(r.pool)+BigInt(r.carry);
-  const pct=a.totalXP?100*me.today/a.totalXP:0;
-  const est=a.totalXP?budget*BigInt(me.today)/BigInt(a.totalXP):0n;
+  const rp=a.rp||{mine:0,total:0};
+  const pct=rp.total?100*rp.mine/rp.total:0;
+  const est=rp.total?budget*BigInt(rp.mine)/BigInt(rp.total):0n;
   return title('Reward pool','See how today’s test pool is split. No deposits, token purchases or real payouts.',btn('help','How it works','','soft'))+
    '<div class="panel reward"><div class="line"><div>'+pill('✦ SIMULATED SOL')+'<h1>'+coins(budget)+' SOL</h1></div><div class="counter" id="countdown"></div></div>'+
-   '<div class="numbers">'+label('Your XP today',fmt(me.today))+label('Total XP today',fmt(a.totalXP))+label('Current share',pct.toFixed(2)+'%')+label('Estimated reward',coins(est)+' SOL')+'</div>'+
-   '<p>Based on settled XP across all four modes. Shares can change until the daily calculation. Actions that settle at midnight count toward the day just ended.</p></div>'+
+   '<div class="numbers">'+label('Your Reward Points',fmt(rp.mine))+label('Total RP today',fmt(rp.total))+label('Current share',pct.toFixed(2)+'%')+label('Estimated reward',coins(est)+' SOL')+'</div>'+
+   '<p>Your first 3 predictions per mode and settlement day can earn 10 Reward Points each. The daily community question counts separately. XP, quests, duels and referrals never increase your share. Midnight results count toward the day just ended.</p></div>'+
    '<div class="below"><div class="panel"><h3>Test fund</h3>'+line('Simulated daily fees',coins(r.gross)+' SOL')+line('Rewards · 80%',coins(r.pool)+' SOL')+
    line('Development · 15%',coins(r.dev)+' SOL')+line('Reserve · 5%',coins(r.reserve)+' SOL')+line('Carried forward',coins(r.carry)+' SOL')+'</div>'+
    '<div class="panel"><h3>All-time allocations</h3>'+line('Total simulated',coins(a.distributed)+' SOL')+line('Your total',coins(data.balance)+' SOL')+
-   '<p>No token is live. Creator fees and on-chain transfers are disabled. XP has no cash value and does not guarantee future rewards.</p><a href="#me">View your predictions →</a></div></div>'+
+   '<p>No token is live. Creator fees and on-chain transfers are disabled. XP has no cash value and does not guarantee future rewards.</p><a href="#me">Your predictions →</a> &nbsp; <a href="#token">Token dashboard →</a></div></div>'+
    '<div class="panel history"><div class="line"><h3>Daily allocations</h3>'+btn('export','Export JSON','','soft')+'</div>'+
-   (data.history.map(h=>line(stamp(h.start).split(' · ')[0]+' · '+fmt(h.points)+' XP<br><small>Your share '+coins(h.mine?.award||0)+' SOL</small>',coins(h.paid)+' SOL '+btn('ledger','Details',h.start,'link'))).join('')||empty('No completed days yet.'))+'</div>';
+   (data.history.map(h=>line(stamp(h.start).split(' · ')[0]+' · '+(h.rewardPoints==null?fmt(h.points)+' XP (legacy)':fmt(h.rewardPoints)+' RP')+'<br><small>Your share '+coins(h.mine?.award||0)+' SOL</small>',coins(h.paid)+' SOL '+btn('ledger','Details',h.start,'link'))).join('')||empty('No completed days yet.'))+'</div>';
 }
 function community(){
   const can=now()<data.round.lock;
@@ -175,9 +222,10 @@ function render(){
   $('online').textContent='● '+a.online+' online';
   $('hero').hidden=screen!=='play';
   $('summary').innerHTML=profileSummary();
+  strip();
   document.querySelectorAll('[data-tab]').forEach(n=>n.classList.toggle('active',n.dataset.tab===screen));
-  $('screen').innerHTML=({play,ranks:leaders,pool,community,me:()=>profile(me,true),player:()=>profile(a.board.find(p=>p.id===focusId)||(a.focus?.id===focusId&&a.focus),me.id===focusId)})[screen]();
-  tick();
+  $('screen').innerHTML=({play,ranks:leaders,pool,community,duels:()=>duelsPage(a,me,now(),room,tools),pass:()=>hub.pass(a,me,now()),token:hub.token,insights:()=>hub.intelligence(a),invite:()=>hub.invite(a,me),me:()=>profile(me,true),player:()=>profile(a.board.find(p=>p.id===focusId)||(a.focus?.id===focusId&&a.focus),me.id===focusId)})[screen]();
+  paintQuotes();tick();
 }
 function tick(){
   const c=$('countdown');if(!c||!data)return;
@@ -189,7 +237,12 @@ function tick(){
 }
 function route(){
   const [hash,id]=location.hash.slice(1).split('/');
-  screen=['play','ranks','pool','community','me','player'].includes(hash)?hash:'play';
+  room=hash==='duels'&&/^[0-9a-f-]{36}$/.test(id)?id:undefined;
+  try{
+    if(hash==='invite'&&/^[1-9][0-9]{0,13}$/.test(id))localStorage.setItem(referralKey,id);
+    const saved=localStorage.getItem(referralKey);ref=saved&&/^[1-9][0-9]{0,13}$/.test(saved)?Number(saved):undefined;
+  }catch{}
+  screen=hash==='invite'&&id?'play':['play','ranks','pool','community','me','player','duels','pass','token','invite','insights'].includes(hash)?hash:'play';
   focusId=screen==='player'&&/^[0-9]{1,14}$/.test(id)?Number(id):undefined;
   if(data)render();
 }
@@ -207,7 +260,7 @@ function help(){
    Object.values(modes).map(m=>line(m.name+' · '+m.duration+'<small>Locks after '+m.locks+'</small>',m.xp+' XP')).join('')+
    '<h3>2. Seal your choice</h3><p>One answer per question. You can see the vote split after sealing. Your answer becomes public under your alias after settlement.</p>'+
    '<h3>3. Earn XP</h3><p>A correct call adds XP to your Season Zero rank. Sealed calls settle automatically, with a delay if prices are unavailable. Streaks count consecutive correct answers in settlement order.</p>'+
-   '<p>Your share of today’s simulated pool is your settled XP divided by all settled XP. Unallocated amounts roll over. No real SOL is transferred.</p>'+
+   '<p>Earn 10 Reward Points per correct pick on the first three calls in each mode per settlement day, plus the community question. Your pool share equals your RP divided by total RP. Extra predictions, quests and referrals earn XP only. Unallocated amounts roll over. No real SOL is transferred.</p>'+
    '<a href="./rewards/index.html?practice">Try local practice →</a>');
 }
 async function wallet(name){
@@ -228,7 +281,7 @@ async function details(start){
  const h=data.history.find(x=>x.start===+start);
  const {calls}=await request({type:'ledger',round:+start});
  show('Daily ledger', '<p>'+stamp(h.start)+' UTC · '+coins(h.paid)+' simulated SOL allocated · '+coins(h.remaining)+' carried</p>'+
- (calls.map(c=>line('@'+esc(c.player)+' · '+c.asset+' / '+modes[c.mode].name+'<small>Above '+dollar(c.target)+' · '+(c.choice==='yes'?'Yes':'No')+' · Closed '+dollar(c.close)+'</small>','+'+c.xp+' XP')).join('')||empty('No calls on this day.')));
+ (calls.map(c=>line('@'+esc(c.player)+' · '+c.asset+' / '+modes[c.mode].name+'<small>Above '+dollar(c.target)+' · '+(c.choice==='yes'?'Yes':'No')+' · Closed '+dollar(c.close)+'</small>','+'+c.xp+' XP'+(c.rp==null?'':' · '+c.rp+' RP'))).join('')||empty('No calls on this day.')));
 }
 async function share(i){
  const win=i===''?a.calls.find(c=>c.hit):a.calls[+i];
@@ -240,6 +293,22 @@ async function share(i){
 }
 async function act(t,v){
  switch(t){
+ case 'more':more();break;
+ case 'theme':theme();break;
+ case 'alerts':show('Notifications',inbox());break;
+ case 'skipRef':referralReset();strip();break;
+ case 'style':await update({type:'style',look:Number(v)},'Style updated.');break;
+ case 'ref':await copied(baseURL+'#invite/'+me.id,'Referral link copied.');break;
+ case 'roomLink':await copied(baseURL+'#duels/'+v,'Private duel link copied.');break;
+ case 'duel':show(v?'Challenge a player':'Create a private duel',duelForm(btn,v,''));break;
+ case 'joinRoom':show('Accept duel',duelForm(btn,'',v));break;
+ case 'joinNow':
+ case 'createNow':{
+   const choices=roomChoice();
+   const fresh=await request(t==='createNow'?{type:'duel',opponent:v?Number(v):undefined,choices}:{type:'join',room:v,choices});
+   close();accept(fresh);location.hash='duels/'+fresh.arena.createdRoom;
+   toast(t==='createNow'?'Duel created. Your picks are sealed.':'Challenge accepted.');break;
+ }
  case 'close':close();break;
  case 'help':help();break;
  case 'retry':accept(await request());break;
@@ -266,7 +335,7 @@ async function act(t,v){
  }
  case 'rename':await update({type:'rename',alias:$('nick').value.trim()},'Name saved.');break;
  case 'avatar':await update({type:'avatar',avatar:Number(v)},'Avatar saved.');break;
- case 'copy':await navigator.clipboard.writeText(baseURL+'#player/'+v);toast('Profile link copied.');break;
+ case 'copy':await copied(baseURL+'#player/'+v,'Profile link copied.');break;
  case 'reveal':show('Private recovery code','<p>Store this in a password manager. Never share it. Anyone with this code can use your profile.</p><code>'+esc(getKey())+'</code>');break;
  case 'recover':show('Restore profile','<p>This switches profiles on this device. Save your current recovery code first. Scores cannot be merged.</p><label for="recovery">Recovery code</label><input type="password" autocomplete="off" spellcheck="false" maxlength="64" id="recovery">'+btn('restore','Restore profile','','primary'));break;
  case 'restore':{
@@ -304,7 +373,7 @@ document.addEventListener('click',e=>{
 $('modal').addEventListener('cancel',()=>{$('detail').replaceChildren();card=null});
 window.addEventListener('hashchange',()=>{
  close();route();window.scrollTo(0,0);
- if(focusId||Date.now()>nextRefresh-40000)nextRefresh=0;
+ if(focusId||room||Date.now()>nextRefresh-40000)nextRefresh=0;
 });
 window.addEventListener('storage',e=>{if(!e.key||e.key===slot)location.reload()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)nextRefresh=0});
@@ -316,6 +385,7 @@ async function refresh(){
  if(asset&&$('asset')){$('asset').value=asset;$('shift').value=shift}
  if(!all.flash||!all.hourly||!all.weekly||all.flash.end<=now()||data.round.end<=now())nextRefresh=Date.now()+15000;
 }
+watchQuotes(()=>({prices:a?.prices,now:now()}));
 route();run(refresh);
 setInterval(()=>{
  if(!data||document.hidden||busy||$('modal').open)return;

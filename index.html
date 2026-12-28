@@ -6,11 +6,12 @@
 <meta name="theme-color" content="#f8f6ff">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Play Oracle's free prediction arena. Forecast SOL, BTC and ETH, collect XP and compete in Season Zero. Simulated rewards only.">
+<script>try{if(localStorage.getItem('oracle.theme')==='dark')document.documentElement.dataset.theme='dark'}catch{}</script>
 <title>Oracle · Prediction Arena</title>
 <script>
 if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('./classic.html'+location.search+location.hash);
 </script>
-<link rel="stylesheet" href="./arena/style.css?v=2">
+<link rel="stylesheet" href="./arena/style.css?v=season3">
 </head>
 <body>
 <header><div class="wrap bar">
@@ -22,15 +23,17 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
     </svg>oracle<span>.</span>
   </a>
 <nav aria-label="Main">
-<a href="#play" data-tab="play" class="active">Arena</a><a href="#ranks" data-tab="ranks">Leaderboard</a>
+<a href="#play" data-tab="play" class="active">Arena</a><a href="#duels" data-tab="duels">Duels</a><a href="#ranks" data-tab="ranks">Leaderboard</a>
 <a href="#pool" data-tab="pool">Rewards</a><a href="#community" data-tab="community">Community</a>
-<a href="./classic.html" title="Original prediction journal and Battles">Classic ↗</a>
+<button class="navMore" data-do="more">More <span>⌄</span></button>
 </nav>
-<div class="account"><span id="online"></span><button id="user" data-do="account" disabled>Profile</button></div>
+<div class="account"><span id="online"></span>
+<button id="theme" class="ico" data-do="theme" aria-label="Switch theme" title="Switch theme"><svg viewBox="0 0 24 24"><path d="M20 15.5A9 9 0 0 1 8.5 4a9 9 0 1 0 11.5 11.5Z"/></svg></button>
+<button class="ico" id="bell" data-do="alerts" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24"><path d="M6 10a6 6 0 1 1 12 0c0 5 2 5 2 7H4c0-2 2-2 2-7ZM10 20q2 2 4 0"/></svg><b id="unread" hidden></b></button><button id="user" data-do="account" disabled>Profile</button></div>
 </div></header>
 <main class="wrap">
 <noscript>Enable JavaScript to play Oracle.</noscript>
-<section id="hero">
+<div id="inviteMsg" hidden></div><section id="hero">
  <div class="banner">
   <div class="intro">
    <span class="season"><span>✦</span> SEASON ZERO</span>
@@ -42,6 +45,7 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
  </div>
  <div class="panel summary" id="summary"><h3>Season Zero</h3><p>Loading your progress…</p></div>
 </section>
+<div id="shortcuts" hidden></div>
 <div id="error" role="alert" hidden></div>
 <section id="screen" tabindex="-1"><div class="panel loading">Opening the arena…</div></section>
 <footer>
@@ -52,5 +56,5 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
 </main>
 <dialog id="modal" aria-labelledby="heading"><div class="line"><h2 id="heading"></h2><button data-do="close" aria-label="Close" class="dismiss">×</button></div><div id="detail"></div><p id="problem" role="alert" hidden></p></dialog>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="./arena/app.mjs?v=3"></script>
+<script type="module" src="./arena/app.mjs?v=season3"></script>
 </body></html>

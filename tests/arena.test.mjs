@@ -42,7 +42,7 @@ test('arena renders all modes, seals exactly one forecast and shows the private 
  const start=Date.now(),lock=start+300000,end=start+900000;
  const match={start,lock,end,prices:{SOL:60000000,BTC:50000000000,ETH:2000000000},votes:{}};
  const payload={now:start,alias:'Pilot',round:{start,lock,end,carry:'0',pool:'8000000000',dev:'1500000000',reserve:'500000000',gross:'10000000000',events:[{id:'SOL',asset:'SOL',level:60000000}]},
-  arena:{me:null,account:null,board:[],online:1,people:0,distributed:'0',totalXP:0,feed:[],calls:[],daily:{},matches:{flash:{...match,xp:10},hourly:{...match,xp:25},weekly:{...match,xp:500}}},
+  arena:{rp:{mine:10,total:40},signals:[{asset:'SOL',n:8,hits:5,up:6,mine:4,wins:3}],me:null,account:null,board:[],online:1,people:0,distributed:'0',totalXP:0,feed:[],calls:[],daily:{},matches:{flash:{...match,xp:10},hourly:{...match,xp:25},weekly:{...match,xp:500}}},
   proposals:[],history:[],balance:'0'};
  const actions=[];
  globals.fetch=async(_,options)=>{
@@ -79,4 +79,45 @@ test('arena renders all modes, seals exactly one forecast and shows the private 
  go('community');assert.match(page(),/Submit & vote/);
  go('me');assert.match(page(),/Early Predictor/);
  assert.match(page(),/First 100/);
+ go('pool');assert.match(page(),/25.00%/);assert.match(page(),/2.00 SOL/);
+ go('pass');assert.equal(page().match(/class="panel collect/g).length,30);
+ assert.match(page(),/Complete all four/);
+ go('invite');assert.match(page(),/#invite\/1/);
+ go('duels');assert.match(page(),/Create private duel/);
+ await click('duel');assert.match(dom('detail').innerHTML,/SOL \/ USD/);
+ await click('close');
+ go('insights');assert.match(page(),/Above 75%/);
+ go('token');assert.match(page(),/Not issued/);
+ await click('theme');assert.equal(dataStore.get('oracle.theme'),'dark');
+ await click('theme');assert.equal(dataStore.get('oracle.theme'),'light');
+ await click('alerts');assert.match(dom('detail').innerHTML,/Early Predictor/);
+ assert.ok(actions.every(x=>x.season==='zero'));
+});
+
+import {level,styleFor,questRows} from '../arena/progress.mjs';
+import {quote,spark} from '../arena/ticker.mjs';
+import {duelsPage} from '../arena/duels.mjs';
+test('quest progression respects the weekly entry window and pass cap',()=>{
+ const t=Date.UTC(2026,11,26);
+ assert.equal(questRows({tasks:{calls:5,best:3,voted:true,modes:3}},t).done,4);
+ assert.equal(questRows({tasks:{calls:5,best:3,voted:true,modes:3}},t+2*86400000).done,3);
+ assert.deepEqual([99,100,2999,3000,55000].map(level),[0,1,29,30,30]);
+ assert.equal(styleFor(5).step,4);assert.equal(styleFor(30).step,4);
+});
+test('indicative price shows a tie on No, hides stale trends, and never makes up a price',()=>{
+ const t=Date.now(),prices={series:[[t-60000,100],[t,100]]};
+ assert.doesNotMatch(spark([100,100]),/NaN|Infinity/);
+ assert.match(quote('SOL',prices,100,{side:'no'},t),/Currently ahead/);
+ assert.match(quote('SOL',prices,100,{side:'yes'},t),/Currently behind/);
+ assert.doesNotMatch(quote('SOL',prices,100,{side:'yes'},t+240000),/Currently/);
+ assert.match(quote('ETH',null,100,null,t),/Waiting/);
+});
+test('private duels reveal results after settlement only',()=>{
+ const tools={title:()=>'',empty:()=>'',player:()=>'',btn:key=>key,pill:s=>s};
+ const room={room:'r',start:Date.now()+500000,host:1,first:'alpha',second:'beta',mine:'yyy',theirs:'nnn'};
+ const view=r=>duelsPage({duels:{list:[r],board:[]}},{id:2},Date.now(),'r',tools);
+ assert.match(view(room),/joinRoom/);
+ assert.doesNotMatch(view({...room,joined:true}),/Opponent ·/);
+ const result=view({...room,joined:true,answer:'yyy',a:0,b:3});
+ assert.match(result,/Victory/);assert.match(result,/Opponent ·/);
 });

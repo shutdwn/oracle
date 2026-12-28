@@ -8,12 +8,13 @@ const headers={
   'Content-Type':'application/json',
   'X-Content-Type-Options':'nosniff'
 };
-const actions=new Set(['state','restore','rename','pick','propose','vote','audit','avatar','ledger','challenge','verify']);
+const actions=new Set(['state','restore','rename','pick','propose','vote','audit','avatar','ledger','challenge','verify','duel','join','style']);
 const messages=new Set([
   'Profile not found','Use 3–18 letters, digits or underscores','Name unavailable',
   'You can change your name once per day','Round closed','Invalid choice','Already sealed',
   'Invalid proposal','Target already submitted or daily limit reached','Unknown proposal',
   'Waiting for market data','Wallet already linked','Link expired','Invalid avatar',
+  'Pick all three directions','Finish a duel first','Invalid opponent','Duel unavailable','Pair already matched','Level locked',
   'Too many attempts. Try later.','Profile limit reached. Try later.'
 ]);
 const fail=(status,error)=>Response.json({error},{status,headers});
@@ -77,6 +78,12 @@ export function createHandler(rpc,salt='test') {
     bursts.set(visitor_hash,count+1);
     const {type,alias,round,id,side,asset,shift,mode,version,avatar,focus,nonce}=action;
     const safe={type,alias,round,id,side,asset,shift,mode,version,avatar,focus};
+    if(action.season==='zero'){
+      safe.season='zero';
+      if(typeof action.room==='string'&&/^[0-9a-f-]{36}$/.test(action.room))safe.room=action.room;
+      for(const field of ['opponent','look','ref'])if(Number.isSafeInteger(action[field])&&action[field]>=0)safe[field]=action[field];
+      if(typeof action.choices==='string')safe.choices=action.choices;
+    }
     if(type==='verify'){
       safe.address=await verifyProof(action).catch(()=>null);
       if(!safe.address)return fail(401,'Wallet signature rejected.');
