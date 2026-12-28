@@ -15,16 +15,17 @@ export async function shareCard(p,win,link){
  await img.decode();c.drawImage(img,645,10,555,420);
  text('oracle.',65,86,54);text('SEASON ZERO',280,80,26,'#6bffda');
  text('@'+p.alias,65,192,44,'#dbc9ff',600);
- const result=win?modes[win.mode].name+' · '+win.asset+'  +'+win.xp+' XP':rank(p.points).name+' · '+fmt(p.points)+' XP';
+ const result=win?.series?win.series+'  +'+win.xp+' XP':win?modes[win.mode].name+' · '+win.asset+'  +'+win.xp+' XP':rank(p.points).name+' · '+fmt(p.points)+' XP';
  text(win?'Correct prediction!':'My Oracle rank',65,274,58);
- text(result,65,352,48,'#70ffda');
+ text(result,65,352,48,'#70ffda',660);
+ if(win?.series)text(win.question,65,393,24,'#ffffff',1040);
  c.fillStyle='#ffffff24';c.fillRect(65,409,1070,2);
  [[rank(p.points).name,'RANK'],['#'+p.position,'GLOBAL'],[Math.round(100*p.wins/p.played)+'%','ACCURACY'],[p.best,'BEST STREAK']].forEach(([n,label],i)=>{
    text(label,65+280*i,473,21,'#ddccff');text(String(n),65+280*i,528,41);
  });
  text('shutdwn.github.io/oracle/  ·  Free to play  ·  Simulated rewards',65,592,23,'#ecdfff');
  const file=new File([await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))],'oracle-season-zero.png',{type:'image/png'});
- const message=(win?'I called '+win.asset+' correctly in Oracle’s '+modes[win.mode].name+' round! +'+win.xp+' XP.':'I’m a '+rank(p.points).name+' on Oracle.')+
+ const message=(win?.series?'Correct call on '+win.series+'! +'+win.xp+' XP.':win?'I called '+win.asset+' correctly in Oracle’s '+modes[win.mode].name+' round! +'+win.xp+' XP.':'I’m a '+rank(p.points).name+' on Oracle.')+
    ' Season Zero · '+fmt(p.points)+' XP · #'+p.position+' worldwide. Play with me on @oracletechsol';
  const href='https://twitter.com/intent/tweet?'+new URLSearchParams({text:message,url:link});
  return {canvas,file,native:navigator.canShare?.({files:[file]})||false,message,link,href};

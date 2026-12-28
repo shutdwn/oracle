@@ -1,12 +1,13 @@
 import {icon} from './art.mjs';
+import {buttonIcon,trend,isLive} from './social.mjs?v=league20';
 import {esc,clock,fmt,stamp} from './model.mjs';
 
-const channels={crypto:'Crypto',world:'Global Events',sports:'Esports & Sports'};
+const channels={crypto:'Crypto',trending:'Trending',world:'Global Events',sports:'Esports & Sports'};
 const globe='<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4.2" ry="9"/><path d="M3 12h18M4.5 7.5h15M4.5 16.5h15"/>';
 const glyph=k=>k==='world'?'<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">'+globe+'</svg>':icon(k==='crypto'?'arena':'ranks');
 export function channelLinks(current){
  return Object.entries(channels).map(([key,label])=>
-  `<a href="#play${key==='crypto'?'':'/'+key}" ${key===current?'aria-current="page"':''}>${glyph(key)}${label}</a>`).join('');
+  `<a aria-label="${label}" href="#play${key==='crypto'?'':'/'+key}" ${key===current?'aria-current="page"':''}>${key==='trending'?buttonIcon('trend'):glyph(key)}<span>${label}</span></a>`).join('');
 }
 
 // Original vector badges. Decorative graphics never encode the forecast or its outcome.
@@ -18,7 +19,8 @@ const badges={
  nhl:`<path d="M19 19l32 49h29M101 19 69 68H40" stroke-width="9"/><path d="M24 27l5 8m67-8-5 8" stroke-width="10" stroke="#88f6fd"/><g transform="rotate(-8 62 55)"><path fill="#161b40" d="M37 51v13a25 11 0 0 0 50 0V51Z"/><ellipse cx="62" cy="51" rx="25" ry="11" fill="#414373"/></g>`
 };
 const art=e=>`<svg class="eventArt" viewBox="0 0 120 94" aria-hidden="true" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${badges[e.kind]||''}</svg>`;
-const tags={space:'Space',cinema:'Film',esports:'Esports',nhl:'Hockey',football:'Football'};
+badges.dota=badges.esports;badges.world=badges.space;badges.sport=badges.football;
+const tags={dota:'Daily Challenge',world:'World',sport:'Sports',space:'Space',cinema:'Film',esports:'Esports',nhl:'Hockey',football:'Football'};
 const label=s=>({yes:'Yes',no:'No',void:'Void'})[s]||'Pending';
 const open=(e,time)=>!e.outcome&&time<e.lock;
 const link=(src,text)=>/^https:\/\//.test(src)?`<a href="${esc(src)}" target="_blank" rel="noopener noreferrer">${esc(text)} ↗</a>`:esc(text);
@@ -36,45 +38,55 @@ function decision(e,time,btn){
  if(!open(e,time))return '<div class="eventResult">Entries closed · Awaiting result</div>';
  return '<div class="actions choices">'+btn('chooseEvent',icon('up')+'Yes',e.id+':yes','yes')+btn('chooseEvent',icon('fall')+'No',e.id+':no','no')+'</div>';
 }
-function tile(e,time,btn){
+function tile(e,time,btn,h={},hot=false){
+ const saved=h.watched?.includes(e.id);
+ const inPlay=isLive(e,h,time);
+ const caption=h.live?.[e.id]?.text||'Tracking now';
  const live=open(e,time);
  const when=e.outcome?(e.outcome==='void'?'Void':'Settled'):'Awaiting result';
- return `<article class="panel eventCard" aria-label="${esc(e.series)}">
+ return `<article class="panel eventCard${hot?' buzzing':''}" aria-label="${esc(e.series)}">
    <div class="eventCover ${esc(e.kind)}">${art(e)}
-    <div><span>${tags[e.kind]}</span><h3>${esc(e.series.replace('Counter-Strike 2','CS2'))}</h3></div>
+    <div><span>${hot?'Popular · ':''}${tags[e.kind]}</span><h3>${esc(e.series.replace('Counter-Strike 2','CS2'))}</h3></div>
    </div>
    <div class="eventBody">
     <div class="line"><span class="eventWhen">${icon('clock')}${live?
        `<span data-until="${e.lock}">${e.lock-time>86400000?'Locks ':'Locks in '}${clockText(e,time)}</span>`:when}</span><span class="pill">+${e.xp} XP</span></div>
+    ${inPlay?'<div class="liveScore"><i></i> LIVE · '+esc(caption)+'</div>':''}
     <h3>${esc(e.question)}</h3>
     ${decision(e,time,btn)}
-    <div class="line eventFoot"><small>${fmt(e.total)} ${e.total===1?'pick':'picks'}</small>
+    <div class="line eventFoot"><div class="quickActions"><button class="link savePick" data-do="watch" data-val="${e.id}" aria-pressed="${saved}" aria-label="${saved?'Remove from watchlist':'Save to watchlist'}" title="Watchlist">${buttonIcon('watch')}</button><button class="link" aria-label="Comments" data-do="thread" data-val="${e.id}">${buttonIcon('talk')}${h.comments?.[e.id]?.length||0}</button></div><small>${fmt(e.total)} ${e.total===1?'pick':'picks'}</small>
     ${btn('eventInfo','Rules &amp; source '+icon('right'),e.id,'link')}</div>
    </div>
  </article>`;
 }
-export function eventBoard(fixtures,category,filter,time,btn){
+export function eventBoard(fixtures,category,filter,time,btn,h={}){
  if(!Array.isArray(fixtures))return '<div class="panel">Events are loading. '+btn('retry','Refresh')+'</div>';
- const list=fixtures.filter(e=>e.category===category);
- const choices={all:'All',...category==='sports'?{esports:'Esports',sport:'Sports'}:{},mine:'My picks',results:'Results'};
+ const discover=category==='trending';
+ const list=fixtures.filter(e=>discover||e.category===category);
+ const game=e=>['esports','dota'].includes(e.kind);
+ const ranked=trend(fixtures,time);
+ const choices=discover?{all:'Trending',live:'Live Events',saved:'Watchlist',results:'Results'}:{all:'All',...category==='sports'?{esports:'Esports',sport:'Sports'}:{},mine:'My picks',results:'Results'};
  const cards=list.filter(e=>{
+   if(filter==='live')return isLive(e,h,time);
+   if(filter==='saved')return h.watched?.includes(e.id);
+   if(discover&&filter==='all')return open(e,time);
    if(filter==='mine')return e.side;
    if(filter==='results')return e.outcome;
-   return !e.outcome&&(filter==='all'||(filter==='esports'?e.kind==='esports':e.kind!=='esports'));
- }).sort((a,b)=>filter==='mine'?b.at-a.at:filter==='results'?b.settled-a.settled:Number(open(b,time))-Number(open(a,time))||a.lock-b.lock);
+   return !e.outcome&&(filter==='all'||(filter==='esports'?game(e):!game(e)));
+ }).sort((a,b)=>discover&&filter==='all'?b.total-a.total||a.lock-b.lock:filter==='mine'?b.at-a.at:filter==='results'?b.settled-a.settled:Number(open(b,time))-Number(open(a,time))||a.lock-b.lock);
  // Feature an open esports question beside the first live match.
  if(category==='sports'&&filter==='all'){
-   const i=cards.findIndex(e=>e.kind==='esports'&&open(e,time));
+   const i=cards.findIndex(e=>game(e)&&open(e,time));
    if(i>1)cards.splice(1,0,cards.splice(i,1)[0]);
  }
  const tabs=Object.entries(choices).map(([id,name])=>`<button data-do="eventFilter" data-val="${id}" aria-pressed="${filter===id}">${name}</button>`).join('');
- const none=filter==='mine'?'Your sealed picks will appear here.':filter==='results'?'Results appear after verification.':'No events in this category right now.';
- return `<section aria-label="${channels[category]}"><div class="panel eventHead"><div><h2>${channels[category]}</h2>
-     <small><span>Free to play · </span>XP only · UTC</small></div><div class="eventFilters" role="group" aria-label="Filter events">${tabs}</div></div>
-     <div class="eventGrid">${cards.map(e=>tile(e,time,btn)).join('')||'<p class="panel empty">'+none+'</p>'}</div></section>`;
+ const none=filter==='live'?'No events are live right now. Scores appear when the source reports a game in progress.':filter==='saved'?'Save an event with the bookmark on its card.':filter==='mine'?'Your sealed picks will appear here.':filter==='results'?'Results appear after verification.':'No events in this category right now.';
+ return `<section aria-label="${channels[category]}"><div class="panel eventHead"><div><h2>${discover&&choices[filter]?choices[filter]:channels[category]}</h2>
+     <small>${discover&&filter==='all'?'Most picks first · UTC':'<span>Free to play · </span>XP only · UTC'}</small></div><div class="eventFilters" role="group" aria-label="Filter events">${tabs}</div></div>
+     <div class="eventGrid">${cards.map(e=>tile(e,time,btn,h,e.total>0&&ranked.slice(0,3).includes(e))).join('')||'<p class="panel empty">'+none+'</p>'}</div></section>`;
 }
 export function eventDialog(e,time,side,btn){
- const automatic=e.kind==='space'||e.kind==='nhl';
+ const automatic=['space','nhl','dota'].includes(e.kind);
  const status=e.outcome?`<p><b>Result · ${label(e.outcome)}</b> ${esc(e.evidence)} ${link(e.proof,'Evidence')}</p>`:
   `<p>${automatic?'Automatic check':'An Oracle moderator checks the official result'} after ${stamp(e.review)} UTC. If no result can be verified in seven days, the question is void.</p>`;
  const choice=side?`<p>You chose <b>${label(side)}</b>. Your answer is final. Correct answers earn ${e.xp} XP. Event picks do not affect the test pool.</p>
@@ -82,7 +94,7 @@ export function eventDialog(e,time,side,btn){
   (e.side?'<p>Your pick · <b>'+label(e.side)+'</b></p>':'')+decision(e,time,btn);
  return `<div class="eventDialog"><small>${esc(e.series)} · ${link(e.source,e.publisher)}</small>
    <h3>${esc(e.question)}</h3><p>${esc(e.rule)}</p>
-   <b>${time>=e.lock?'Locked':'Locks'} · ${stamp(e.lock)} UTC</b>${status}${choice}</div>`;
+   <b>${time>=e.lock?'Locked':'Locks'} · ${stamp(e.lock)} UTC</b>${status}${choice}${!side&&e.outcome&&e.side===e.outcome?btn('shareEvent','Share result on X',e.id,'soft'):''}</div>`;
 }
 export function eventHistory(fixtures,btn){
  const list=(fixtures||[]).filter(e=>e.side).sort((a,b)=>b.at-a.at);

@@ -8,8 +8,11 @@ const headers={
   'Content-Type':'application/json',
   'X-Content-Type-Options':'nosniff'
 };
-const actions=new Set(['state','restore','rename','pick','propose','vote','audit','avatar','ledger','challenge','verify','duel','join','style']);
+const actions=new Set(['state','restore','rename','pick','propose','vote','audit','avatar','ledger','challenge','verify','duel','join','style','social']);
 const messages=new Set([
+  'Invalid choice','Not available','Please wait before commenting again','Use plain text without links or codes',
+  'Make a prediction first','Already on a team this week','Use 3–24 letters or numbers','Team name taken or already a founder',
+  'Team unavailable','Check question, HTTPS source and times','One event proposal per day','Check event, evidence and review time',
   'Profile not found','Use 3–18 letters, digits or underscores','Name unavailable',
   'You can change your name once per day','Round closed','Invalid choice','Already sealed',
   'Invalid proposal','Target already submitted or daily limit reached','Unknown proposal',
@@ -24,7 +27,7 @@ async function fingerprint(key){
 }
 async function readBody(req) {
   const reader=req.body.getReader();
-  const buffer=new Uint8Array(1024);
+  const buffer=new Uint8Array(4096);
   let size=0;
   while(true){
     const {value,done}=await reader.read();
@@ -33,7 +36,10 @@ async function readBody(req) {
     buffer.set(value,size);
     size+=value.length;
   }
-  return JSON.parse(new TextDecoder().decode(buffer.subarray(0,size)));
+  const payload=JSON.parse(new TextDecoder().decode(buffer.subarray(0,size)));
+  // Preserve the small envelope for price calls and sessions. Text fields may use UTF-8.
+  if(size>1024&&!(payload?.action?.type==='social'&&['suggest','publish','resolve','comment'].includes(payload.action.op)))throw Error();
+  return payload;
 }
 
 // Guest credentials are random 32-byte bearer keys. Only their digest reaches Postgres.
@@ -83,6 +89,21 @@ export function createHandler(rpc,salt='test') {
       if(typeof action.room==='string'&&/^[0-9a-f-]{36}$/.test(action.room))safe.room=action.room;
       for(const field of ['opponent','look','ref'])if(Number.isSafeInteger(action[field])&&action[field]>=0)safe[field]=action[field];
       if(typeof action.choices==='string')safe.choices=action.choices;
+    }
+    if(type==='social'){
+      if(action.season!=='zero'||!['watch','follow','comment','hide','club','joinClub','suggest','support','approve','reject','resolve','publish'].includes(action.op))return fail(400,'Unknown action');
+      safe.op=action.op;
+      for(const field of ['id','value','message','url']){
+        if(action[field]!==undefined){
+          if(typeof action[field]!=='string'||action[field].length>400)return fail(400,'Invalid choice');
+          safe[field]=action[field];
+        }
+      }
+      if(['suggest','publish'].includes(action.op)){
+        const s=action.spec;
+        if(!s||!Number.isSafeInteger(s.lock)||!Number.isSafeInteger(s.review)||!['question','source','category','rule','sport'].every(k=>typeof s[k]==='string'))return fail(400,'Invalid choice');
+        safe.spec={category:s.category,question:s.question,rule:s.rule,source:s.source,lock:s.lock,review:s.review,sport:s.sport};
+      }
     }
     if(type==='verify'){
       safe.address=await verifyProof(action).catch(()=>null);

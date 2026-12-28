@@ -1067,3 +1067,120 @@ header .logo span{color:#e6b7ff}
  .intro .season{gap:5px}
  .intro .actions .quiet{font-size:.71rem}
 }
+/* League */
+.heroPool{display:inline-flex;align-items:center;gap:7px;border:1px solid #ffffff60;border-radius:30px;background:#ffffff80;padding:6px 11px;color:#35214e;font-size:.765rem;letter-spacing:0;text-transform:none;line-height:1.12}
+.heroPool b{font-weight:800}
+.heroPool i{font-style:normal;font-weight:600;padding-left:7px;border-left:1px solid #67548940;font-variant-numeric:tabular-nums}
+.heroPool:hover{background:white;color:#472180}
+[data-theme=dark] .heroPool{background:#ffffff15;color:white;border-color:#ffffff24}
+[data-theme=dark] .heroPool i{border-color:#ffffff50}
+.season:has(.heroPool){margin-top:-4px}
+.pixelFace{width:84%;height:84%;display:block}
+.avatars .pixelFace{width:32px;height:32px}
+.avatars button{padding:4px}
+.face{outline-offset:1px}
+.tierObserver{outline:2px solid #34b9ad}
+.tierAnalyst{outline:2px solid #647afa}
+.tierForecaster{outline:2px solid #cb66ff}
+.tierProphet{outline:2px solid #ff7c9f}
+.tierOracle{outline:2px solid #ffbd39;box-shadow:0 0 13px #ffbd3970}
+.hot{display:inline-flex;gap:4px;align-items:center;border-radius:20px;background:var(--honey);color:var(--gold);font-size:.82rem;padding:5px 8px}
+.hot svg{fill:#ff9f34;color:#eb6c00}
+#channels a[aria-label=Trending] svg{stroke-width:2.5}
+#channels a[href="#play/trending"]{position:relative}
+.eventFoot{gap:5px;flex-wrap:nowrap}
+.eventFoot .link{font-size:.77rem;white-space:nowrap}
+.quickActions{display:flex;align-items:center;gap:6px}
+.quickActions button.link{color:var(--muted);padding-inline:4px}
+.quickActions button[aria-pressed=true] .icon{fill:var(--purple);color:var(--purple)}
+.quickActions .icon{width:17px;height:17px}
+.eventCover.dota{background:linear-gradient(117deg,#5a123c,#e04849 63%,#ffb464)}
+.eventCover.world{background:linear-gradient(116deg,#05304d,#158fa1)}
+.eventCover.sport{background:linear-gradient(116deg,#104840,#179c68)}
+.eventCard.buzzing{border-color:color-mix(in srgb,var(--purple) 46%,transparent);box-shadow:var(--shadow),0 0 20px #8251ff2a}
+.liveScore{display:flex;gap:6px;align-items:center;font-size:.82rem;color:var(--good);font-weight:720}
+.liveScore i{background:var(--gain);width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 3px var(--mint)}
+.pulseRow{display:flex;flex-wrap:wrap;gap:10px;margin:var(--gap) 0}
+.pulseRow>a,.pulseRow>button{display:flex;flex:1;gap:11px;align-items:center;background:var(--paper);padding:17px;border:1px solid var(--line);border-radius:17px;color:var(--ink);box-shadow:var(--shade);text-align:left;font-size:.89rem}
+.pulseRow>a:hover,.pulseRow>button:hover{transform:translateY(-2px);border-color:var(--purple)}
+.pulseRow>a .icon{color:var(--purple);width:24px;height:24px}
+.pulseRow small{color:var(--muted);font-size:.755rem}
+.pulseRow>.challenge{flex:2.2;color:white;background:linear-gradient(120deg,#25184e,#6d34cf);border:none;justify-content:start}
+.challenge .icon:first-child{width:29px;height:29px;color:#ffdc8d;fill:#fb7b51}
+.challenge small{color:#f1eafe}
+.discovery button{margin-top:6px;border:none;border-radius:12px;background:var(--tint);padding:11px 15px;text-align:left;display:flex;width:100%;justify-content:space-between}
+.discovery button span{flex:1}
+.discovery small{margin:0}
+.discovery .line{margin-bottom:15px}
+.socialPair{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);margin-top:var(--gap)}
+.skillScore .line b{font-size:1.65rem;color:var(--purple)}
+.skillScore .line b small,.championship strong small{display:inline}
+.skillScore > .line:nth-child(3){margin-top:18px;font-size:.84rem}
+.formLine{width:100%;height:92px;color:var(--purple)}
+.prestige{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:20px 0}
+.prestige>div{background:var(--tint);border-radius:12px;display:grid;place-items:center;text-align:center;font-size:.805rem;gap:4px;padding:10px 2px}
+.prestige small{font-size:.7rem;margin:0}
+.prestige span{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--faint);filter:grayscale(1);opacity:.54}
+.prestige .won span{filter:none;opacity:1;box-shadow:0 0 0 2px #ac83ff}
+.cupBanner{background:radial-gradient(ellipse at 95% 120%,#a574fa,transparent 63%),linear-gradient(125deg,#171636,#3f2195);color:white;border:0;padding:clamp(20px,3vw,37px)}
+.cupBanner .eyebrow{font-size:.72rem;font-weight:750;letter-spacing:.13em;color:#e3cdff}
+.cupBanner .icon{margin-right:7px}
+.cupBanner h2{margin-top:11px;font-size:clamp(1.95rem,4vw,3.2rem)}
+.cupBanner p{color:#f0eafa;font-size:.95rem;max-width:620px}
+.cupBanner b{font-size:.875rem;color:#75ffd8}
+.team,.chatPost,.marketProposal{border-top:1px solid var(--line);padding:16px 0;overflow-wrap:anywhere}
+.team.mine{border-radius:15px;background:var(--faint);padding:14px;border:0;margin:8px 0}
+.team .line+.line{margin-top:6px}
+.team .line>span{color:var(--muted);font-size:.84rem}
+.userMarkets{margin:16px 0 24px}
+.userMarkets .actions{flex-wrap:wrap}
+.marketProposal h3{margin-top:8px}
+.marketProposal .line{margin-top:12px}
+.chatPost p{margin:4px 0;color:var(--ink);white-space:pre-wrap}
+textarea{display:block;font:inherit;color:inherit;width:100%;border:1px solid var(--line);padding:11px;background:var(--tint);border-radius:12px;resize:vertical;margin-block:6px;line-height:1.4}
+#detail>label{display:grid;gap:6px;margin:12px 0;font-size:.9rem}
+#detail>label select{width:100%}
+.celebrate strong{white-space:nowrap;font-size:clamp(1rem,4.8vw,1.8rem)}
+@media(max-width:1000px){
+ .pulseRow>.challenge{flex-basis:100%}
+ .pulseRow>a{justify-content:center}
+}
+@media(max-width:740px){
+ .socialPair{grid-template-columns:1fr}
+ .pulseRow>a{gap:5px;flex-direction:column;padding:12px 4px;font-size:.74rem;text-align:center;justify-content:flex-start}
+ .pulseRow>a small{font-size:.66rem}
+ .pulseRow{gap:5px}
+ .pulseRow>button{padding:12px}
+ .discovery button{font-size:.82rem;padding:9px}
+ .discovery small{font-size:.68rem;max-width:85px}
+ #channels a{gap:3px;font-size:.79rem;padding-inline:7px}
+ #channels svg.icon{display:none}
+ .season{gap:8px}
+ .season>span:first-child{display:none}
+ .heroPool{font-size:.69rem;padding:5px 8px;gap:6px}
+ #online{min-width:auto}
+}
+@media(max-width:480px){
+ #channels a{font-size:clamp(.67rem,3.15vw,.82rem);padding-inline:4px}
+ #channels a[aria-label=Trending] span{display:none}
+ #channels a[aria-label=Trending] svg{display:block;color:var(--purple)}
+ #channels a[aria-label=Trending][aria-current] svg{color:inherit}
+ .pulseRow>a{font-size:.7rem}
+ .eventFoot button.link{font-size:.735rem}
+ .quickActions{gap:3px}
+ .pulseRow small{font-size:.72rem}
+}
+@media(max-width:740px) and (max-height:733px){
+ .intro .season{padding-left:0}
+ .season #online{display:none}
+ .heroPool{padding:5px;font-size:.65rem;gap:4px}
+}
+@media(max-width:360px){
+ .eventFoot .quickActions .icon{width:15px}
+ .eventFoot small{font-size:.71rem}
+ .eventFoot .link{gap:2px}
+ .pulseRow>a .icon{width:20px}
+ .pulseRow>a small{display:none}
+ .prestige>div{font-size:.68rem}
+ .prestige small{font-size:.61rem}
+}

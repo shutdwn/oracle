@@ -1,10 +1,10 @@
 import {badges,rank,stamp,esc} from './model.mjs';
 let history=[],count=0,store,baseline;
 function save(){try{localStorage.setItem(store,JSON.stringify({history,count,baseline}))}catch{}}
-function celebrate(gain){
+function celebrate(gain,level){
  if(!document.body||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
  const wrap=document.createElement('div');wrap.className='celebrate';wrap.setAttribute('aria-hidden','true');
- const t=document.createElement('strong');t.textContent='+'+gain+' XP';wrap.append(t);
+ const t=document.createElement('strong');t.textContent='+'+gain+' XP'+(level?' · Level '+level+'!':'');wrap.append(t);
  for(let j=0;j<32;j++){
    const p=document.createElement('i');
    p.style.cssText=`left:${Math.random()*98}%;animation-delay:${Math.random()*.4}s;background:${['#9454fc','#1bd7a4','#ffca47','#ff8eba'][j%4]}`;
@@ -33,10 +33,17 @@ export function observe(a,p,rounds,t){
  if(a.refs?.qualified)record('ref'+a.refs.qualified,'Qualified referrals · '+a.refs.qualified+' (+'+a.refs.qualified*50+' XP)','invite');
  const flash=rounds.flash?.start||baseline?.flash;
  if(baseline?.flash&&flash>baseline.flash)record('flash'+flash,'A new Flash round is open','play');
+ for(const e of a.fixtures||[]){
+   if(e.outcome&&e.side)record('result-'+e.id,(e.outcome==='void'?'Void':e.outcome===e.side?'Correct · +'+e.xp+' XP':'Miss')+' · '+e.series,'me');
+   if(!e.outcome&&a.hub?.watched?.includes(e.id)&&e.lock>t&&e.lock-t<=3600000)record('lock-'+e.id,'Closing soon · '+e.series,'play/saved');
+ }
+ for(const f of a.hub?.following||[]){
+   if(baseline?.follow?.[f.id]!=null&&f.points>baseline.follow[f.id])record('follow-'+f.id+'-'+f.points,'@'+f.alias+' reached '+f.points+' XP','player/'+f.id);
+ }
  const fresh=items.filter(x=>!history.some(y=>y.key===x.key));
  const gain=baseline?p.points-baseline.points:0;
- if(gain>0)celebrate(gain);
- baseline={position:p.position,points:p.points,flash};
+ if(gain>0)celebrate(gain,Math.min(30,Math.floor(p.points/100))>Math.floor(baseline.points/100)?Math.min(30,Math.floor(p.points/100)):0);
+ baseline={position:p.position,points:p.points,flash,follow:Object.fromEntries((a.hub?.following||[]).map(f=>[f.id,f.points]))};
  history=[...fresh,...history].slice(0,50);count=Math.min(50,count+fresh.length);
  save();drawBadge();
 }

@@ -1,11 +1,13 @@
+import {portrait,statsPanel,championships,following,socialStrip,conversation,communityBoard,moderation,proposalForm,resolutionForm,buttonIcon,trend} from './social.mjs?v=league20';
+import {install} from './install.mjs?v=league20';
 import {landscape} from './sky.mjs?v=wave2';
-import {channelLinks,eventBoard,eventDialog,eventHistory,refreshLocks} from './events.mjs?v=events2';
+import {channelLinks,eventBoard,eventDialog,eventHistory,refreshLocks} from './events.mjs?v=league20';
 import {icon,coin} from './art.mjs';
 import {watchQuotes,paintQuotes} from './ticker.mjs?v=wave1';
-import {buildHub,questRows,styleFor,styledFace,level} from './progress.mjs?v=orbit1';
+import {buildHub,questRows,styleFor,styledFace,level} from './progress.mjs?v=league20';
 import {duelsPage,duelForm} from './duels.mjs?v=orbit1';
-import {observe,inbox} from './alerts.mjs';
-import {shareCard,saveCard,shareImage} from './share.mjs?v=season3';
+import {observe,inbox} from './alerts.mjs?v=league20';
+import {shareCard,saveCard,shareImage} from './share.mjs?v=league20';
 import {rank,stats,badges,tiers,modes,fmt,coins,esc,stamp,clock,avatar,rounds,medal} from './model.mjs';
 const $=id=>document.getElementById(id);
 const url=document.documentElement.dataset.league;
@@ -22,7 +24,7 @@ const empty=s=>'<p class="empty">'+s+'</p>';
 const dollar=n=>'$'+(n/1e6).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:6});
 const meter=p=>'<div class="meter"><i style="width:'+p+'%"></i></div>';
 const line=(x,y)=>'<div class="line row"><span>'+x+'</span><b>'+y+'</b></div>';
-const face=(v=0)=>'<span class="face f'+v+'">'+avatar[v]+'</span>';
+const face=(v=0)=>'<span class="face f'+v+'">'+portrait(v)+'</span>';
 const linked=p=>p.verified?' <span class="verified" title="Wallet linked" aria-label="Wallet linked">✓</span>':'';
 const player=p=>'<a class="player" href="#player/'+p.id+'">'+styledFace(p)+'<b>@'+esc(p.alias)+linked(p)+'</b></a>';
 const baseURL='https://shutdwn.github.io/oracle/';
@@ -46,12 +48,14 @@ const extras = [
 ];
 function more(){
  const links = [
+  ...(a?.hub?.admin?[['admin','quests','Event administration']]:[]),
+  ['cup','ranks','Championship & teams'],['play/saved','arena','Watchlist'],['following','community','Following'],
   ['pass','pass','Season Pass & daily quests'], ['duels','duels','Private duels & PvP'],
   ['community','community','Community'], ['me','me','Profile & history'], ...extras,
   ['./classic.html','clock','Classic & Battles'], ['./rewards/index.html?practice','practice','Practice']
  ];
  show('Explore Oracle','<div class="explore">'+links.map(([id,key,name])=>
-   `<a href="${id.startsWith('.')?id:'#'+id}"><span>${icon(key)}</span>${name}${icon('right')}</a>`).join('')+'</div>');
+   `<a href="${id.startsWith('.')?id:'#'+id}"><span>${icon(key)}</span>${name}${icon('right')}</a>`).join('')+btn('install','Install Oracle','','soft')+'</div>');
 }
 function strip(){
  $('statsBar').hidden=screen!=='play';
@@ -136,7 +140,7 @@ function accept(result){
   const open=Object.keys(modes).filter(k=>all[k]?.lock>now());
   if(!mode)mode=open.find(k=>all[k].events.some(e=>!all[k].votes[e.id]))||open[0]||'flash';
   $('error').hidden=true;
-  nextRefresh=Date.now()+60000;
+  nextRefresh=Date.now()+(screen==='play'&&category!=='crypto'||screen==='admin'?20000:60000);
   render();
 }
 function profileSummary(){
@@ -220,7 +224,7 @@ function assetBar(r){
  }).join('')+'</div>';
 }
 function play(){
- if(category!=='crypto')return eventBoard(a.fixtures,category,eventFilter,now(),btn);
+ if(category!=='crypto')return eventBoard(a.fixtures,category,eventFilter,now(),btn,a.hub);
  const r=all[mode];
  const other=Object.keys(modes).find(k=>all[k]?.lock>now()&&all[k].events.some(e=>!all[k].votes[e.id]));
  const switcher=Object.entries(modes).map(([k,m])=>
@@ -258,13 +262,13 @@ function afterRound(){
  </div>`;
 }
 function leaderRows(rows,week=false,compact=false){
-  return rows.map(p=>'<div class="standing row '+(p.id===me.id?'mine':'')+'"><b class="place">'+medal(week?p.week_rank:p.position)+'</b>'+player(p)+
+  return rows.map(p=>'<div class="standing row '+(p.id===me.id?'mine':'')+'"><b class="place">'+medal(week?p.week_rank:p.position)+'</b>'+player(p)+(p.streak>=3?'<span class="hot" title="Win streak">'+buttonIcon('fire')+p.streak+'</span>':'')+
    (compact?'':'<small>'+rank(p.points).name+'</small>')+'<strong>'+fmt(week?p.weekly:p.points)+' XP</strong></div>').join('')||empty('Seal your first prediction to enter the leaderboard.');
 }
 function leaders(){
   const wk=period==='week';
   const list=a.board.filter(p=>(!wk||p.active)&&((wk?p.week_rank:p.position)<=100||p.id===me.id)).sort((x,y)=>wk?x.week_rank-y.week_rank:x.position-y.position);
-  return title('Leaderboard',a.people+' predictors · Top 100 and your rank. Weekly XP resets Monday at 00:00 UTC.')+
+  return title('Leaderboard',a.people+' predictors · Top 100 and your rank. Weekly XP resets Monday at 00:00 UTC.','<a class="primary" href="#cup">Championship &amp; teams →</a>')+
     '<div class="switcher">'+[['season','Season Zero'],['week','This week'],['all','All time']].map(([v,t])=>btn('period',t,v,period===v?'active':'')).join('')+'</div>'+
     hub.podium(list,wk)+'<div class="panel board">'+leaderRows(list,wk)+'</div><p>Season Zero includes all predictions since the league opened. Future seasons will keep your lifetime XP.</p>';
 }
@@ -277,6 +281,7 @@ function profile(p,mine=false){
     (p.position?'<div class="actions">'+(mine?'<a class="soft" href="#pass">Season Pass</a>':btn('duel','Challenge',p.id,'primary'))+btn('copy','Copy profile link',p.id,'soft')+(mine&&p.wins?btn('share','Share on X','','primary'):'')+'</div>':'')+'</div>'+
     '<div class="numbers">'+label('Global rank',p.position?'#'+p.position:'—')+label('Win rate',info.rate)+label('Wins',p.wins)+label('Losses',p.played-p.wins)+label('Win streak',p.streak)+label('Best streak',p.best)+'</div>'+
     meter(r.pct)+'<p>'+(r.next?fmt(r.next.min-p.points)+' XP to '+r.next.name:'Highest rank achieved')+'</p></div>'+
+    statsPanel(p,a.hub||{},mine,btn)+
     '<div class="below"><div class="panel"><h3>Achievements</h3>'+badges(p).map(([name,text,done])=>'<div class="row person '+(done?'earned':'dim')+'"><span class="token">'+(done?'✦':'○')+'</span><div><b>'+name+'</b><small>'+text+'</small></div></div>').join('')+'</div>'+
     '<div class="panel"><h3>Ranks</h3>'+tiers.map(([name,n],i)=>line((r.name===name?'● ':'')+name,fmt(n)+' XP')).join('')+'</div></div>'+
     (mine?historyList():'');
@@ -317,6 +322,7 @@ function render(){
   $('user').disabled=false;
   $('online').textContent=a.online+' online';
   $('hero').hidden=screen!=='play';
+  $('poolSize').textContent=coins(BigInt(data.round.pool)+BigInt(data.round.carry))+' SOL';
   $('channels').innerHTML=channelLinks(category);
   $('summary').innerHTML=profileSummary();
   strip();
@@ -326,12 +332,13 @@ function render(){
     n.classList.toggle('active',current);
     if(current)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');
   });
-  $('screen').innerHTML=({play,ranks:leaders,pool,community,duels:()=>duelsPage(a,me,now(),room,tools),pass:()=>hub.pass(a,me,now()),token:hub.token,insights:()=>hub.intelligence(a),invite:()=>hub.invite(a,me),me:()=>profile(me,true),player:()=>profile(a.board.find(p=>p.id===focusId)||(a.focus?.id===focusId&&a.focus),me.id===focusId)})[screen]();
+  $('screen').innerHTML=({play,ranks:leaders,pool,community:()=>communityBoard(a.hub||{},btn)+community(),cup:()=>championships(a.hub||{},me,btn),following:()=>following(a.hub||{}),admin:()=>moderation(a,btn,now()),duels:()=>duelsPage(a,me,now(),room,tools),pass:()=>hub.pass(a,me,now()),token:hub.token,insights:()=>hub.intelligence(a),invite:()=>hub.invite(a,me),me:()=>profile(me,true),player:()=>profile(a.board.find(p=>p.id===focusId)||(a.focus?.id===focusId&&a.focus),me.id===focusId)})[screen]();
   $('afterRound').hidden=screen!=='play';
-  $('afterRound').innerHTML=screen==='play'?afterRound():'';
+  $('afterRound').innerHTML=screen==='play'?socialStrip(a.fixtures||[],a.hub||{},btn,now())+discovery()+afterRound():'';
   paintQuotes();tick();
 }
 function tick(){
+  poolCountdown();
   if(screen==='play'&&category!=='crypto'){
     if(refreshLocks(now()))render();
     return;
@@ -345,15 +352,15 @@ function tick(){
 }
 function route(){
   const [hash,id]=location.hash.slice(1).split('/');
-  const selectedChannel=hash==='play'&&['world','sports'].includes(id)?id:'crypto';
-  if(category!==selectedChannel)eventFilter='all';
+  const selectedChannel=hash==='play'&&['live','saved','trending'].includes(id)?'trending':hash==='play'&&['world','sports'].includes(id)?id:'crypto';
+  if(category!==selectedChannel||selectedChannel==='trending')eventFilter=['live','saved'].includes(id)?id:'all';
   category=selectedChannel;
   room=hash==='duels'&&/^[0-9a-f-]{36}$/.test(id)?id:undefined;
   try{
     if(hash==='invite'&&/^[1-9][0-9]{0,13}$/.test(id))localStorage.setItem(referralKey,id);
     const saved=localStorage.getItem(referralKey);ref=saved&&/^[1-9][0-9]{0,13}$/.test(saved)?Number(saved):undefined;
   }catch{}
-  screen=hash==='invite'&&id?'play':['play','ranks','pool','community','me','player','duels','pass','token','invite','insights'].includes(hash)?hash:'play';
+  screen=hash==='invite'&&id?'play':['play','cup','following','admin','ranks','pool','community','me','player','duels','pass','token','invite','insights'].includes(hash)?hash:'play';
   focusId=screen==='player'&&/^[0-9]{1,14}$/.test(id)?Number(id):undefined;
   $('hero').hidden=screen!=='play';
   document.documentElement.dataset.page=screen;
@@ -361,7 +368,7 @@ function route(){
 }
 function settings(){
   show('Your profile','<div class="line"><a class="player" href="#me">'+face(me.avatar)+'@'+esc(me.alias)+' →</a>'+pill(rank(me.points).name)+'</div>'+
-    '<p>Choose an avatar</p><div class="avatars">'+avatar.map((v,i)=>btn('avatar',v,i,i===me.avatar?'chosen':'')).join('')+'</div>'+
+    '<p>Choose an avatar</p><div class="avatars">'+avatar.map((v,i)=>btn('avatar',portrait(i),i,i===me.avatar?'chosen':'')).join('')+'</div>'+
     '<label for="nick">Public name · once every 24 hours</label><div class="actions"><input id="nick" maxlength="18" placeholder="Letters, numbers or _" autocomplete="off">'+btn('rename','Save','','primary')+'</div>'+
     '<hr><h3>Keep your progress</h3><p>'+(data.registered?'Save your private recovery code before clearing site data. Anyone with it can use your profile.':'Save your name or make a prediction to get a recovery code.')+'</p>'+
     '<div class="actions">'+(data.registered?btn('reveal','Show recovery code','','soft'):'')+btn('recover','Restore profile')+'</div><hr>'+
@@ -369,7 +376,7 @@ function settings(){
     '<hr><a href="#me">Full profile &amp; prediction history →</a>');
 }
 function help(){
-  show('How to play','<img class="helpArt" width="460" height="128" src="./arena/night.jpg" alt=""><h3>World events, esports and sports</h3><p>Choose a category and open Rules &amp; source to see what counts. Each correct event prediction adds 50 XP to your rank. These events are separate from crypto quests and pool shares. A void event has no effect on your score.</p><h3>1. Choose a crypto round</h3><p>Choose a coin or use the grid button to compare all predictions. Pick Yes if you think the next Coinbase opening price will be above the target. A tie counts as No. Times use UTC.</p>'+
+  show('How to play','<img class="helpArt" width="460" height="128" src="./arena/night.jpg" alt=""><h3>World events, esports and sports</h3><p>Choose a category and open Rules &amp; source to see what counts. A correct event earns 50 XP or 100 XP for the Daily Challenge. These events are separate from crypto quests and pool shares. A void event has no effect on your score.</p><h3>1. Choose a crypto round</h3><p>Choose a coin or use the grid button to compare all predictions. Pick Yes if you think the next Coinbase opening price will be above the target. A tie counts as No. Times use UTC.</p>'+
    Object.values(modes).map(m=>line(m.name+' · '+m.duration+'<small>Locks after '+m.locks+'</small>',m.xp+' XP')).join('')+
    '<h3>2. Seal your choice</h3><p>One answer per question. You can see the vote split after sealing. Crypto answers become public under your alias after settlement. Event picks stay in your private history.</p>'+
    '<h3>3. Earn XP</h3><p>A correct call adds XP to your Season Zero rank. Crypto calls settle automatically, with a delay if prices are unavailable. Streaks count consecutive correct answers in settlement order.</p>'+
@@ -396,15 +403,87 @@ async function details(start){
  show('Daily ledger', '<p>'+stamp(h.start)+' UTC · '+coins(h.paid)+' simulated SOL allocated · '+coins(h.remaining)+' carried</p>'+
  (calls.map(c=>line('@'+esc(c.player)+' · '+c.asset+' / '+modes[c.mode].name+'<small>Above '+dollar(c.target)+' · '+(c.choice==='yes'?'Yes':'No')+' · Closed '+dollar(c.close)+'</small>','+'+c.xp+' XP'+(c.rp==null?'':' · '+c.rp+' RP'))).join('')||empty('No calls on this day.')));
 }
-async function share(i){
- const win=i===''?a.calls.find(c=>c.hit):a.calls[+i];
+async function share(i,event){
+ const win=event||(i===''?a.calls.find(c=>c.hit):a.calls[+i]);
  const link=baseURL+'#player/'+me.id;
  card=await shareCard(me,win,link);
  show('Share your result','<div id="preview"></div><p>Download the card and attach it to your post on X, or share the image from your device.</p>'+
   '<div class="actions"><a class="primary" target="_blank" rel="noopener noreferrer" href="'+esc(card.href)+'">Post on X ↗</a>'+btn('save','Save PNG','','soft')+(card.native?btn('send','Share image'):'')+'</div>');
  $('preview').append(card.canvas);
 }
+
+function poolCountdown(){
+ const timer=$('poolTime');
+ if(data&&timer)timer.textContent=data.round.end<=now()?'Calculating':clock(data.round.end-now());
+}
+function discovery(){
+ const list=trend(a.fixtures||[],now()).slice(0,3);
+ if(!list.length||category!=='crypto')return '';
+ return `<section class="panel discovery"><div class="line"><h3>${buttonIcon('trend')} Trending</h3><a href="#play/trending">All events →</a></div>${list.map(e=>`<button data-do="eventInfo" data-val="${e.id}"><span>${esc(e.question)}</span><small>${e.total} picks · +${e.xp} XP</small>${icon('right')}</button>`).join('')}</section>`;
+}
+function adminReview(item){
+ return show('Review event',resolutionForm(item,now(),btn));
+}
+function input(id){return $(id)?.value?.trim()||''}
+async function socialAction(op,fields={},message='Saved'){
+ const response=await request({type:'social',op,...fields});
+ close();accept(response);toast(message);
+}
+async function onSocial(t,v){
+ const h=a?.hub||{};
+ const item=a?.fixtures?.find(e=>e.id===v);
+ const value=yes=>yes?'no':'yes';
+ switch(t){
+  case 'thread':show('Comments',conversation(item,h,me,btn));break;
+  case 'watch':{
+   const saved=h.watched?.includes(v);
+   await socialAction(t,{id:v,value:value(saved)},saved?'Removed from watchlist.':'Saved to Watchlist.');break;
+  }
+  case 'follow':{
+   const active=h.following?.some(p=>p.id===+v);
+   await socialAction(t,{id:v,value:value(active)},active?'Unfollowed.':'Following. See updates in your inbox.');break;
+  }
+  case 'comment':{
+   const msg=input('commentBox');check(msg.length>0&&msg.length<=280,'Enter a comment up to 280 characters.');
+   await socialAction(t,{id:v,message:msg},'Comment posted.');
+   show('Comments',conversation(item,a.hub,me,btn));break;
+  }
+  case 'hide':await socialAction(t,{id:v},'Comment removed.');break;
+  case 'shareEvent':if(item?.side&&item.side===item.outcome)await share('',item);break;
+  case 'clubForm':
+    show('Create a team','<p>You join as the first member until Monday UTC. One team per week and one team name per founder.</p><label>Public team name<input id="clubName" maxlength="24" placeholder="3–24 characters"></label>'+btn('club','Create & join','','primary'));break;
+  case 'club':await socialAction(t,{message:input('clubName')},'Team created.');break;
+  case 'joinForm':{
+   const team=h.teams.find(x=>x.id===v);
+   show('Join '+team.name+'?','<p>Your spot is locked until the weekly reset. Your next eligible championship picks will also count for the team.</p>'+btn('joinClub','Join team',v,'primary'));break;
+  }
+  case 'joinClub':await socialAction(t,{id:v},'You joined the team.');break;
+  case 'publisher':
+  case 'proposeEvent':show(t==='publisher'?'Publish an event':'Propose an event',proposalForm(t==='publisher',btn));break;
+  case 'publish':
+  case 'suggest':{
+    const topic=input('topic'),spec={category:topic==='world'?'world':'sports',sport:topic,question:input('question'),source:input('proof'),rule:input('rule'),lock:Date.parse(input('closing')+'Z'),review:Date.parse(input('review')+'Z')};
+    check(spec.question.length>=10&&spec.rule.length>=12&&/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/\S*)?$/i.test(spec.source),'Use a full question, clear rules and an HTTPS source.');
+    check(spec.lock>now()&&spec.review>=spec.lock,'Choose a future lock and a later review time in UTC.');
+    await socialAction(t,{spec},t==='publish'?'Event queued for publication.':'Community proposal added.');break;
+  }
+  case 'support':await socialAction(t,{id:v,value:value(h.proposals.find(x=>x.id===v)?.supported)},'Vote updated.');break;
+  case 'resolveForm':adminReview(item);break;
+  case 'resolve':{
+    const verdict=input('verdict'),message=input('note'),url=input('proof');
+    check(verdict&&message.length>=3&&/^https:\/\//.test(url),'Choose a result and supply a note with an HTTPS source.');
+    await socialAction(t,{id:v,value:verdict,message,url},'Result queued for review.');break;
+  }
+  case 'approve':
+  case 'reject':await socialAction(t,{id:v},'Review queued. Check recent operations.');break;
+  case 'install':await install(show);break;
+  default:return false;
+ }
+ return true;
+}
+
 async function act(t,v){
+ if(await onSocial(t,v))return;
  switch(t){
  case 'more':more();break;
  case 'feed':show('Live activity',a.feed.map(x=>'<div class="row feed">'+player(x)+'<span>'+activity(x)+'</span><small>'+stamp(x.time,true)+'</small></div>').join(''));break;
@@ -523,7 +602,7 @@ window.addEventListener('hashchange',()=>{
  const oldScreen=screen,oldCategory=category;
  close();route();
  if(oldScreen!=='play'||screen!=='play'||oldCategory===category)window.scrollTo(0,0);
- if(focusId||room||Date.now()>nextRefresh-40000)nextRefresh=0;
+ if(focusId||room||screen==='admin'||screen==='me'||category!=='crypto'||Date.now()>nextRefresh-40000)nextRefresh=0;
 });
 window.addEventListener('storage',e=>{if(!e.key||e.key===slot)location.reload()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)nextRefresh=0});

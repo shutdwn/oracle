@@ -1,3 +1,4 @@
+import {portrait} from './social.mjs?v=league20';
 import {coin,icon} from './art.mjs';
 import {esc,stamp,fmt,avatar,rank} from './model.mjs';
 
@@ -12,7 +13,7 @@ export function styleFor(n){
 }
 export function styledFace(p){
  const s=styleFor(p.look);
- return `<span class="face f${p.avatar||0} ${s.css||''} ${s.step>=1?'rim':''} ${p.points>=5000?'shine':''}">${s.emoji||avatar[p.avatar||0]}</span>`;
+ return `<span class="face tier${rank(p.points||0).name} f${p.avatar||0} ${s.css||''} ${s.step>=1?'rim':''} ${p.points>=5000?'shine':''}">${portrait(p.avatar,p.look)}</span>`;
 }
 export function questRows(a,t){
  const q=a.tasks||{},required=q.required||(new Date(t).getUTCDay()%6===0?3:4);

@@ -11,10 +11,12 @@
 <script>
 if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('./classic.html'+location.search+location.hash);
 </script>
+<link rel="manifest" href="./oracle.webmanifest">
+<link rel="apple-touch-icon" href="./arena/oracle-192.png">
 <link rel="icon" href="./arena/mark.svg" type="image/svg+xml">
 <link rel="preload" href="./arena/dm-sans.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="./arena/instrument-italic.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="./arena/style.css?v=events2">
+<link rel="stylesheet" href="./arena/style.css?v=league20">
 </head>
 <body>
 <header>
@@ -42,7 +44,7 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
   <section id="hero" aria-label="Prediction Arena">
     <div class="horizon" aria-hidden="true"><canvas id="sky"></canvas></div>
     <div class="intro">
-      <div class="season"><span>Season Zero</span><span id="online"></span></div>
+      <div class="season"><span>Season Zero</span><span id="online"></span><a href="#pool" class="heroPool" title="Next simulated allocation"><span>Test pool</span><b id="poolSize"></b><i id="poolTime"></i></a></div>
       <h1>Predict the <em>next move.</em></h1>
       <p>Predict crypto, world events and sports. Earn XP and climb the ranks.</p>
       <div class="actions">
@@ -73,5 +75,5 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
   <div id="detail"></div><p id="problem" role="alert" hidden></p>
 </dialog>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="./arena/app.mjs?v=events2"></script>
+<script type="module" src="./arena/app.mjs?v=league20"></script>
 </body></html>
