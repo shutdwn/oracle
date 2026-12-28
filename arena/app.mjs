@@ -1,6 +1,7 @@
-import {watchQuotes,paintQuotes} from './ticker.mjs';
-import {buildHub,questRows,styleFor,styledFace,level} from './progress.mjs';
-import {duelsPage,duelForm} from './duels.mjs';
+import {icon,coin} from './art.mjs';
+import {watchQuotes,paintQuotes} from './ticker.mjs?v=orbit1';
+import {buildHub,questRows,styleFor,styledFace,level} from './progress.mjs?v=orbit1';
+import {duelsPage,duelForm} from './duels.mjs?v=orbit1';
 import {observe,inbox} from './alerts.mjs';
 import {shareCard,saveCard,shareImage} from './share.mjs?v=season3';
 import {rank,stats,badges,tiers,modes,fmt,coins,esc,stamp,clock,avatar,rounds,medal} from './model.mjs';
@@ -22,7 +23,6 @@ const line=(x,y)=>'<div class="line row"><span>'+x+'</span><b>'+y+'</b></div>';
 const face=(v=0)=>'<span class="face f'+v+'">'+avatar[v]+'</span>';
 const linked=p=>p.verified?' <span class="verified" title="Wallet linked" aria-label="Wallet linked">✓</span>':'';
 const player=p=>'<a class="player" href="#player/'+p.id+'">'+styledFace(p)+'<b>@'+esc(p.alias)+linked(p)+'</b></a>';
-const coin=s=>'<span class="coin '+s+'">'+(s==='SOL'?'<svg viewBox="0 0 32 32" width="28" aria-hidden="true"><defs><linearGradient id="sol" x2=".3" y2="1"><stop stop-color="#13ffc5"/><stop offset="1" stop-color="#ad4aff"/></linearGradient></defs><path d="M7 5H30L25 10H2ZM2 14H25L30 19H7ZM7 23H30L25 28H2Z" fill="url(#sol)"/></svg>':s==='BTC'?'₿':'♦')+'</span>';
 const baseURL='https://shutdwn.github.io/oracle/';
 let key,data,a,me,all,mode,screen='play',focusId,period='season',busy=false,offset=0,noticeTimer,nextRefresh=0,card;
 const now=()=>Date.now()+offset;
@@ -35,15 +35,25 @@ function theme(){
  document.documentElement.dataset.theme=theme;
  try{localStorage.setItem('oracle.theme',theme)}catch{}
 }
+const extras = [
+  ['insights','insights','Oracle Intelligence'],
+  ['invite','invite','Invite friends'],
+  ['token','token','Token dashboard']
+];
 function more(){
- show('Explore Oracle','<div class="explore">'+
- [['pass','✦','Season Pass & daily quests'],['duels','⚔','Private duels & PvP'],['insights','◫','Oracle Intelligence'],['invite','↗','Invite friends'],['token','◎','Token dashboard'],['me','♙','Profile & history']].map(([id,icon,n])=>'<a href="#'+id+'"><span>'+icon+'</span>'+n+'</a>').join('')+
- '<a href="./classic.html"><span>◷</span>Classic & Battles</a><a href="./rewards/index.html?practice"><span>✧</span>Practice</a></div>');
+ const links = [
+  ['pass','pass','Season Pass & daily quests'], ['duels','duels','Private duels & PvP'],
+  ['community','community','Community'], ['me','me','Profile & history'], ...extras,
+  ['./classic.html','clock','Classic & Battles'], ['./rewards/index.html?practice','practice','Practice']
+ ];
+ show('Explore Oracle','<div class="explore">'+links.map(([id,key,name])=>
+   `<a href="${id.startsWith('.')?id:'#'+id}"><span>${icon(key)}</span>${name}${icon('right')}</a>`).join('')+'</div>');
 }
 function strip(){
  $('shortcuts').hidden=screen!=='play';
  const q=questRows(a,now());
- $('shortcuts').innerHTML='<a href="#pass"><span>✦</span> Season Pass <b>Lv. '+level(me.points)+'</b></a><a href="#pass"><span>✓</span> Daily quests <b>'+q.done+'/4</b></a><a href="#insights"><span>◫</span> Intelligence</a><a href="#invite"><span>↗</span> Invite friends</a><a href="#token"><span>◎</span> Token</a>';
+ $('shortcuts').innerHTML=`<a href="#pass">${icon('pass')}Season Pass <b>Lv. ${level(me.points)}</b></a>
+   <a href="#pass" data-quests>${icon('quests')}Daily quests <b>${q.done}/4</b></a>`;
  $('inviteMsg').hidden=!ref||data.registered;
  if(ref&&!data.registered)$('inviteMsg').innerHTML='You’re using a referral link. After 3 completed rounds the inviter earns 50 XP. '+btn('skipRef','Skip referral','','link');
 }
@@ -59,10 +69,12 @@ async function copied(url,msg){
  try{await navigator.clipboard.writeText(url);toast(msg)}
  catch{show('Copy this link','<code>'+esc(url)+'</code>')}
 }
-function valueInfo(e,r){
+function awards(e,r){
  const eligible=e.id==='community'||mode==='weekly'||(a.used?.[mode]||0)<3;
- return '<div class="chart" data-quote="'+e.asset+'" data-target="'+e.level+'" data-choice="'+(r.votes[e.id]?.side||'')+'"></div>'+
-   (!r.votes[e.id]&&now()<r.lock?'<small class="rp">'+(eligible?'Correct pick · +10 RP':'XP only · RP limit reached')+'</small>':'');
+ const available=!r.votes[e.id]&&now()<r.lock;
+ const rp=eligible?'<span class="points" title="Reward Points for the test pool">'+icon('token')+'+10 RP</span>':
+   '<span title="Daily Reward Points limit reached">XP only</span>';
+ return `<div class="awards"><span>${icon('spark')}+${r.xp} XP</span>${available?rp:''}</div>`;
 }
 
 function storeKey(x){
@@ -123,21 +135,35 @@ function accept(result){
   render();
 }
 function profileSummary(){
-  const r=rank(me.points);
-  return '<div class="line"><b class="smallcap">YOUR PROGRESS</b><a href="#me" class="link">View profile →</a></div>'+
-  '<div class="person">'+styledFace(me)+'<div><h3>'+r.name+'</h3><p>'+fmt(me.points)+' XP · '+(me.position?'Rank #'+me.position:'Unranked')+'</p></div></div>'+
-  meter(r.pct)+'<p class="tiny">'+(r.next?fmt(r.next.min-me.points)+' XP to '+r.next.name:'Highest rank achieved')+'</p>'+
-  '<a class="pool" href="#pool"><span>✦ &nbsp; Test pool</span><b>'+coins(BigInt(data.round.pool)+BigInt(data.round.carry))+' SOL →</b></a>';
+ const r=rank(me.points);
+ const next=r.next?fmt(r.next.min-me.points)+' XP to '+r.next.name:'Highest rank achieved';
+ const amount=coins(BigInt(data.round.pool)+BigInt(data.round.carry));
+ return `<a class="profileLink" href="#me" aria-label="View profile">
+   ${styledFace(me)}
+   <div><h3>${r.name}</h3><small>${fmt(me.points)} XP <i>·</i> ${me.position?'Rank #'+me.position:'Unranked'}</small></div>
+   <span>Profile ${icon('right')}</span>
+ </a>
+ <div class="progress">${meter(r.pct)}<small>${next}</small></div>
+ <a class="pool" href="#pool" aria-label="Test pool, ${amount} simulated SOL">
+   ${icon('pool')}<span>Test pool</span><b>${amount} SOL</b>${icon('right')}
+ </a>`;
 }
 function predict(e,r){
-  const vote=r.votes[e.id],pct=vote?Math.round(100*vote.yes/vote.total):0;
-  const locked=now()>=r.lock;
-  const act=answer=>btn('select',(answer==='yes'?'↗ Yes':'↘ No'),[mode,r.start,e.id,answer].join(':'),answer);
-  return '<article class="panel market"><div class="line"><div class="person">'+coin(e.asset)+'<div><h3>'+titles[e.asset]+'</h3><small>'+e.asset+' / USD</small></div></div>'+
-    pill('✦ +'+r.xp+' XP')+'</div>'+valueInfo(e,r)+'<h3 class="question">Will '+e.asset+' finish above <b>'+dollar(e.level)+'</b>?</h3>'+
-    (vote?'<div class="sentiment"><div class="line"><b>✓ Sealed · '+(vote.side==='yes'?'Yes':'No')+'</b><small>'+vote.total+' votes</small></div>'+meter(pct)+'<div class="line"><small>Yes '+pct+'%</small><small>No '+(100-pct)+'%</small></div></div>':
-    '<p class="hint">'+(e.shift?'Community target':'Opening price')+' · Ties count as No</p>'+
-    (locked?'<div class="locked">Entries closed</div>':'<div class="actions choices">'+act('yes')+act('no')+'</div>'))+'</article>';
+ const vote=r.votes[e.id],pct=vote?Math.round(100*vote.yes/vote.total):0;
+ const locked=now()>=r.lock;
+ const act=answer=>btn('select',answer==='yes'?icon('up')+'Yes':icon('fall')+'No',[mode,r.start,e.id,answer].join(':'),answer);
+ const question=`Will ${e.asset} finish above <b>${dollar(e.level)}</b>?`;
+ const sealed=vote?`<div class="sentiment">
+   <div class="line"><b>${icon('check')} Sealed · ${vote.side==='yes'?'Yes':'No'}</b><small>${vote.total} ${vote.total===1?'vote':'votes'}</small></div>
+   ${meter(pct)}<div class="line"><small>Yes ${pct}%</small><small>No ${100-pct}%</small></div>
+ </div>`:'';
+ return `<article class="panel market" aria-label="${titles[e.asset]}${e.shift?' community target':''}">
+   <div class="marketHead"><div class="person">${coin(e.asset)}<div><h3>${titles[e.asset]}</h3><small>${e.asset} / USD</small></div></div>${awards(e,r)}</div>
+   <div class="chart" data-quote="${e.asset}" data-target="${e.level}" data-choice="${vote?.side||''}"></div>
+   <div class="decision"><h3 class="question">${question}</h3>
+    <p class="hint">${e.shift?'Community target':'Opening price'} · Ties count as No</p></div>
+   ${sealed||(locked?'<div class="locked">'+icon('clock')+' Entries closed</div>':'<div class="actions choices">'+act('yes')+act('no')+'</div>')}
+ </article>`;
 }
 function activity(x){
   if(x.type==='join')return 'joined Oracle';
@@ -147,19 +173,28 @@ function activity(x){
   return 'sealed '+(x.asset==='ETH'?'an ':'a ')+x.asset+' '+modes[x.mode].name+' pick';
 }
 function recent(){
-  return '<div class="panel"><div class="line"><h3>Live activity</h3>'+pill('● Live','live')+'</div>'+
-    (a.feed.map(x=>'<div class="row feed">'+player({...x,id:x.id})+'<span>'+activity(x)+'</span><small>'+stamp(x.time,true)+'</small></div>').join('')||empty('Activity appears when a player joins.'))+'</div>';
+ return '<div class="panel activity"><div class="line"><h3>'+icon('activity')+'Live activity</h3>'+pill('Live','live')+'</div>'+
+   (a.feed.slice(0,6).map(x=>'<div class="row feed">'+player(x)+'<span>'+activity(x)+'</span><small>'+stamp(x.time,true)+'</small></div>').join('')||empty('Activity appears when a player joins.'))+
+   (a.feed.length>6?btn('feed','View all activity '+icon('right'),'','link'):'')+'</div>';
 }
 function play(){
-  const r=all[mode];
-  const other=Object.keys(modes).find(k=>all[k]?.lock>now()&&all[k].events.some(e=>!all[k].votes[e.id]));
-  const switcher=Object.entries(modes).map(([k,m])=>btn('mode',m.name+' <small>'+m.duration+'</small>',k,k===mode?'active':'')).join('');
-  const open=r&&r.lock>now();
-  return '<div class="line sectionTitle"><h2>Make a prediction</h2><span class="counter" id="countdown"></span></div>'+
-    '<div class="line selectMode"><div class="switcher">'+switcher+'</div><small>'+(r?'Results '+stamp(r.end)+' UTC · Coinbase':'Waiting for Coinbase')+'</small></div>'+
-    (r?'<div class="markets">'+r.events.map(e=>predict(e,r)).join('')+'</div>':empty('The next round is opening. Waiting for verified prices.'))+
-    ((!open||r.events.every(e=>r.votes[e.id]))&&other&&other!==mode?'<p class="more">'+btn('mode','Play '+modes[other].name+' →',other,'soft')+'</p>':'')+
-    '<div class="below"><div class="panel"><div class="line"><h3>Season leaders</h3><a href="#ranks">Full ranking →</a></div>'+leaderRows(a.board.slice(0,5),false,true)+'</div>'+recent()+'</div>';
+ const r=all[mode];
+ const other=Object.keys(modes).find(k=>all[k]?.lock>now()&&all[k].events.some(e=>!all[k].votes[e.id]));
+ const switcher=Object.entries(modes).map(([k,m])=>
+   `<button data-do="mode" data-val="${k}" aria-pressed="${k===mode}" class="${k===mode?'active':''}">${k==='flash'?icon('flash'):''}${m.name}<small>${m.duration}</small></button>`).join('');
+ const open=r&&r.lock>now();
+ const results=r?'Results '+stamp(r.end)+' UTC':'Waiting for Coinbase';
+ const quick=extras.map(([id,s,name])=>`<a href="#${id}">${icon(s)}${name}${icon('right')}</a>`).join('');
+ return `<div class="line sectionTitle">
+    <h2>Make a prediction</h2><span class="counter">${icon('clock')}<span id="countdown"></span></span>
+   </div>
+   <div class="line selectMode"><div class="switcher" role="group" aria-label="Round duration">${switcher}</div>
+    <small>${results}${r?'<i>·</i> Coinbase':''}</small>
+   </div>`+
+   (r?'<div class="markets">'+r.events.map(e=>predict(e,r)).join('')+'</div>':empty('The next round is opening. Waiting for verified prices.'))+
+   ((!open||r.events.every(e=>r.votes[e.id]))&&other&&other!==mode?'<p class="more">'+btn('mode','Play '+modes[other].name+' →',other,'soft')+'</p>':'')+
+   '<div class="below arenaLists"><div class="panel"><div class="line"><h3>'+icon('ranks')+'Season leaders</h3><a href="#ranks">Full ranking '+icon('right')+'</a></div>'+leaderRows(a.board.slice(0,5),false,true)+'</div>'+recent()+'</div>'+
+   '<div class="quick">'+quick+'</div>';
 }
 function leaderRows(rows,week=false,compact=false){
   return rows.map(p=>'<div class="standing row '+(p.id===me.id?'mine':'')+'"><b class="place">'+medal(week?p.week_rank:p.position)+'</b>'+player(p)+
@@ -198,7 +233,7 @@ function pool(){
   const pct=rp.total?100*rp.mine/rp.total:0;
   const est=rp.total?budget*BigInt(rp.mine)/BigInt(rp.total):0n;
   return title('Reward pool','See how today’s test pool is split. No deposits, token purchases or real payouts.',btn('help','How it works','','soft'))+
-   '<div class="panel reward"><div class="line"><div>'+pill('✦ SIMULATED SOL')+'<h1>'+coins(budget)+' SOL</h1></div><div class="counter" id="countdown"></div></div>'+
+   '<div class="panel reward"><div class="line"><div>'+pill(icon('pool')+' SIMULATED SOL')+'<h1>'+coins(budget)+' SOL</h1></div><span class="counter">'+icon('clock')+'<span id="countdown"></span></span></div>'+
    '<div class="numbers">'+label('Your Reward Points',fmt(rp.mine))+label('Total RP today',fmt(rp.total))+label('Current share',pct.toFixed(2)+'%')+label('Estimated reward',coins(est)+' SOL')+'</div>'+
    '<p>Your first 3 predictions per mode and settlement day can earn 10 Reward Points each. The daily community question counts separately. XP, quests, duels and referrals never increase your share. Midnight results count toward the day just ended.</p></div>'+
    '<div class="below"><div class="panel"><h3>Test fund</h3>'+line('Simulated daily fees',coins(r.gross)+' SOL')+line('Rewards · 80%',coins(r.pool)+' SOL')+
@@ -217,13 +252,18 @@ function community(){
     '<p>'+(can?'One proposal and one movable vote per profile. Voting closes at 18:00 UTC.':'Voting is closed for today.')+'</p></div></div>'+recent()+'</div>';
 }
 function render(){
-  $('user').innerHTML=face(me.avatar)+'<b>@'+esc(me.alias)+'</b><span>⌄</span>';
+  $('user').innerHTML=styledFace(me)+'<b>@'+esc(me.alias)+'</b>'+icon('down');
   $('user').disabled=false;
-  $('online').textContent='● '+a.online+' online';
+  $('online').textContent=a.online+' online';
   $('hero').hidden=screen!=='play';
   $('summary').innerHTML=profileSummary();
   strip();
-  document.querySelectorAll('[data-tab]').forEach(n=>n.classList.toggle('active',n.dataset.tab===screen));
+  document.documentElement.dataset.page=screen;
+  document.querySelectorAll('[data-tab]').forEach(n=>{
+    const current=n.dataset.tab===screen;
+    n.classList.toggle('active',current);
+    if(current)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');
+  });
   $('screen').innerHTML=({play,ranks:leaders,pool,community,duels:()=>duelsPage(a,me,now(),room,tools),pass:()=>hub.pass(a,me,now()),token:hub.token,insights:()=>hub.intelligence(a),invite:()=>hub.invite(a,me),me:()=>profile(me,true),player:()=>profile(a.board.find(p=>p.id===focusId)||(a.focus?.id===focusId&&a.focus),me.id===focusId)})[screen]();
   paintQuotes();tick();
 }
@@ -244,6 +284,7 @@ function route(){
   }catch{}
   screen=hash==='invite'&&id?'play':['play','ranks','pool','community','me','player','duels','pass','token','invite','insights'].includes(hash)?hash:'play';
   focusId=screen==='player'&&/^[0-9]{1,14}$/.test(id)?Number(id):undefined;
+  $('hero').hidden=screen!=='play';
   if(data)render();
 }
 function settings(){
@@ -294,6 +335,7 @@ async function share(i){
 async function act(t,v){
  switch(t){
  case 'more':more();break;
+ case 'feed':show('Live activity',a.feed.map(x=>'<div class="row feed">'+player(x)+'<span>'+activity(x)+'</span><small>'+stamp(x.time,true)+'</small></div>').join(''));break;
  case 'theme':theme();break;
  case 'alerts':show('Notifications',inbox());break;
  case 'skipRef':referralReset();strip();break;
@@ -316,7 +358,7 @@ async function act(t,v){
  case 'play':{
    const available=Object.keys(modes).find(k=>all[k]?.lock>now()&&all[k].events.some(e=>!all[k].votes[e.id]));
    if(available&&(!all[mode]||now()>=all[mode].lock||all[mode].events.every(e=>all[mode].votes[e.id]))){mode=available;render()}
-   $('screen').scrollIntoView({behavior:'smooth',block:'start'});$('screen').focus({preventScroll:true});break;
+   $('screen').scrollIntoView({block:'start'});$('screen').focus({preventScroll:true});break;
  }
  case 'mode':mode=v;render();if(!all[v]||now()>=all[v].end)accept(await request());break;
  case 'period':period=v;render();break;
@@ -367,7 +409,11 @@ async function run(fn){
 }
 document.addEventListener('click',e=>{
  const button=e.target.closest('[data-do]');
- if(button)run(()=>act(button.dataset.do,button.dataset.val||''));
+ if(button){
+   const {do:action,val=''}=button.dataset;
+   if(busy&&['more','theme','alerts','help','close','account','feed'].includes(action))act(action,val).catch(issue);
+   else run(()=>act(action,val));
+ }
  if(e.target.closest('a[href^="#"]')&&$('modal').open)close();
 });
 $('modal').addEventListener('cancel',()=>{$('detail').replaceChildren();card=null});

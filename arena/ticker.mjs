@@ -4,9 +4,17 @@ const symbols=['SOL','BTC','ETH'];
 let socket,retry,paint,read,delay=2500;
 const usd=v=>'$'+(v/1e6).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:5});
 export function spark(data){
+ if(data.length<2)return '';
  const lo=Math.min(...data),hi=Math.max(...data);
- const path=data.map((v,i)=>(i?'L':'M')+(i*130/(data.length-1)).toFixed(1)+' '+(hi===lo?22:40-(v-lo)*36/(hi-lo)).toFixed(1)).join('');
- return `<svg class="spark" viewBox="0 0 130 46" aria-hidden="true"><path d="${path}L130 46H0Z" fill="currentColor" opacity=".10"/><path d="${path}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+ const y=v=>hi===lo?'36':(62-(v-lo)*52/(hi-lo)).toFixed(1);
+ const path=data.map((v,i)=>(i?'L':'M')+(i*154/(data.length-1)+2).toFixed(1)+' '+y(v)).join('');
+ return `<svg class="spark" viewBox="0 0 164 72" preserveAspectRatio="none" aria-hidden="true">
+   <path d="M0 16H164M0 36H164M0 56H164" stroke="currentColor" opacity=".14" stroke-dasharray="3 4"/>
+   <path class="wash" d="${path}L156 72H2Z" fill="currentColor" opacity=".19"/>
+   <path d="${path}" fill="none" stroke="currentColor" vector-effect="non-scaling-stroke" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+   <circle cx="156" cy="${y(data.at(-1))}" r="7" opacity=".16" fill="currentColor"/>
+   <circle cx="156" cy="${y(data.at(-1))}" r="3.3" fill="currentColor"/>
+ </svg>`;
 }
 export function quote(asset,tape,goal,vote,now){
  const history=tape?.series||[],latest=live.get(asset);
@@ -20,16 +28,21 @@ export function quote(asset,tape,goal,vote,now){
  const good=vote&&!stale&&((price>goal)===(vote.side==='yes'));
  const trend=vote&&!stale?`<small class="trend ${good?'gain':'loss'}">${good?'Currently ahead':'Currently behind'} · provisional</small>`:'';
  const when=new Date(at).toISOString().slice(11,16);
- return `<div class="quotes"><div><small>${fresh?'● Live':stale?'Last quote':'Snapshot'} · ${when} UTC</small>
- <strong>${usd(price)}</strong><small class="${change>=0?'gain':'loss'}">${change>0?'+':''}${change.toFixed(2)}% vs target</small></div>
- <div class="${points.at(-1)>=points[0]?'gain':'loss'}" title="Last hour · Coinbase USD">${points.length>1?spark(points):''}</div></div>${trend}`;
+ const state=fresh?'Live':stale?'Last quote':'Snapshot';
+ const tone=change>=0?'gain':'loss';
+ return `<div class="quotes">
+   <div><small class="source ${fresh?'online':''}">${state} · ${when} UTC</small>
+   <strong>${usd(price)}</strong><small class="${tone}">${change>0?'+':''}${change.toFixed(2)}% <span>vs target</span></small></div>
+   <div class="plot ${tone}" title="Last hour · Coinbase USD">${spark(points)}</div>
+ </div>${trend}`;
 }
 export function paintQuotes(){
  if(!read||!document.querySelectorAll)return;
  const {prices,now}=read();
  for(const box of document.querySelectorAll('[data-quote]')){
   const {quote:asset,target,choice}=box.dataset;
-  box.innerHTML=quote(asset,prices?.[asset],+target,choice?{side:choice}:null,now);
+  const markup=quote(asset,prices?.[asset],+target,choice?{side:choice}:null,now);
+  if(box.lastPaint!==markup){box.innerHTML=markup;box.lastPaint=markup}
  }
 }
 export function watchQuotes(getState){

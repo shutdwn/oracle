@@ -1,3 +1,4 @@
+import {coin,icon} from './art.mjs';
 import {esc,stamp,fmt,avatar,rank} from './model.mjs';
 
 const colors=['Dawn','Lagoon','Orchid','Aurora','Nova','Eclipse'];
@@ -30,7 +31,7 @@ export function buildHub({title,btn,player,empty,meter,line,pill,label}){
    const {rows,done,xp}=questRows(a,now),lv=level(me.points);
    const current=styleFor(me.look);
    return title('Season Pass','Season Zero · Free for every player. Unlock one cosmetic every 100 XP.',link('Invite friends','invite'))+
-   `<div class="below track"><div class="panel"><div class="line"><h3>Daily quests</h3>${pill(xp+' / 260 XP')}</div>
+   `<div class="below track"><div class="panel"><div class="line"><h3>${icon('quests')}Daily quests</h3>${pill(xp+' / 260 XP')}</div>
     ${[...rows,['Complete all four',done,4,100,'play']].map(([name,n,k,reward,tab])=>`<a href="#${tab}" class="quest row"><span class="token ${n>=k?'live':''}">${n>=k?'✓':Math.min(n,k)+'/'+k}</span><span>${name}</span><b>+${reward} XP</b></a>`).join('')}
    <small>Automatic rewards · Resets at 00:00 UTC. Streaks use the daily settlement order. Weekly entries close on Saturday.</small></div>
    <div class="panel passcard ${current.css||'look3'}">
@@ -50,7 +51,7 @@ export function buildHub({title,btn,player,empty,meter,line,pill,label}){
  function invite(a,me){
    const joined=a.refs?.joined||0,qualified=a.refs?.qualified||0;
    return title('Invite friends','Share a personal link. A visit alone never earns XP.')+
-    `<div class="panel"><h3>+50 XP for each active friend</h3>
+    `<div class="panel invitePanel"><h3>${icon('invite')}+50 XP for each active friend</h3>
     <p>New players must use your link before creating a profile and finish three different rounds. Multiple coins in the same round count once. Referral XP unlocks cosmetics and ranks only.</p>
     <div class="numbers">${label('Joined',joined)+label('Qualified',qualified)+label('Bonus XP',fmt(qualified*50))}</div>
     ${me.entries?`<div class="actions"><code>https://shutdwn.github.io/oracle/#invite/${me.id}</code>${btn('ref','Copy invite link',me.id,'primary')}</div>`:link('Make your first prediction','play')}</div>`;
@@ -63,7 +64,7 @@ export function buildHub({title,btn,player,empty,meter,line,pill,label}){
      <div class="numbers">${label('Most predicted',signals[0].asset)+label('Community accuracy',pct(sum('hits'),count))+label('Your accuracy',pct(sum('wins'),sum('mine')))}</div>
      <div class="line"><b class="gain">Above ${above}%</b><b class="loss">At or below ${100-above}%</b></div>
      <div class="sentiment">${meter(above)}</div><p>The split shows how players answered settled targets. It is historical, not a live price forecast.</p></div>
-     <div class="markets">${signals.map(s=>`<article class="panel"><h3>${s.asset} / USD</h3>
+     <div class="markets">${signals.map(s=>`<article class="panel"><h3 class="person">${coin(s.asset)}${s.asset} / USD</h3>
        ${line('Predictions',fmt(s.n))+line('Above target',pct(s.up,s.n))+line('Community accuracy',pct(s.hits,s.n))+line('Your accuracy',pct(s.wins,s.mine))}
        <small>Most correct answers</small>${s.leader?`<a href="#player/${s.leader}">@${esc(s.best)} · ${s.bestHits}/${s.bestN}</a>`:empty('No winning calls yet.')}</article>`).join('')}</div>`:empty('Charts appear after the first settled round.'));
  }

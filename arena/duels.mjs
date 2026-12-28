@@ -1,3 +1,4 @@
+import {icon,coin} from './art.mjs';
 import {esc,stamp,medal} from './model.mjs';
 const coins=['SOL','BTC','ETH'];
 const directions=s=>coins.map((coin,i)=>coin+' '+(s[i]==='y'?'↗':'↘')).join(' · ');
@@ -26,10 +27,14 @@ export function duelsPage(a,me,now,requested,{btn,title,player,empty,pill}){
  };
  const selected=list.find(g=>g.room===requested);
  return title('Duels','One opponent, three calls, 15 minutes. Winner earns 3 PvP points. A draw gives 1 each.',btn('duel','Create private duel','','primary'))+
- `<p>Seal your picks now. The round starts in 10–25 minutes. Send your link before it starts, or challenge a player from their profile.</p>
- <div class="below"><div>
+ `<div class="duelGuide panel">
+  <div class="duelCoin">${coins.map(coin).join('')}</div>
+  <div><h3>Pick a direction for all three</h3><p>Seal your picks and share the link before the round starts in 10–25 minutes. You can also challenge a player from their profile.</p></div>
+  <a href="#ranks" class="soft">Find a rival ${icon('arrow')}</a>
+ </div>
+ <div class="below"><div class="rooms">
   ${requested&&!selected?empty('Waiting for your invitation. A full, expired or restricted room may be unavailable.'):''}
   ${selected?roomCard(selected):''}
-  ${list.filter(g=>g!==selected).map(roomCard).join('')||(!selected?empty('Your invitations and results will appear here.'):'')}
+  ${list.filter(g=>g!==selected).map(roomCard).join('')||(!selected?'<div class="panel placeholder">'+icon('duels')+'<h3>Your duels</h3>'+empty('Your invitations and results will appear here.')+'</div>':'')}
  </div><div class="panel"><h3>PvP leaderboard</h3>${board.map((p,i)=>`<div class="standing row"><b>${medal(i+1)}</b>${player(p)}<strong>${p.score} pts</strong><small>${p.wins}/${p.total} wins</small></div>`).join('')||empty('Waiting for the first completed duel.')}</div></div>`;
 }
