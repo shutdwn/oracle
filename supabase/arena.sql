@@ -366,3 +366,45 @@ begin
 end $$;
 revoke all on function oracle.social_counts(bigint,text,timestamptz),oracle.arena_state(bigint,bigint),public.oracle_arena_v2(text,jsonb) from public,anon,authenticated;
 grant execute on function oracle.social_counts(bigint,text,timestamptz),oracle.arena_state(bigint,bigint),public.oracle_arena_v2(text,jsonb) to service_role;
+
+
+create or replace function oracle.arena_state(viewer bigint,focus bigint) returns jsonb
+ language sql stable set search_path=oracle,pg_temp set timezone='UTC' as $$
+ with profiles as materialized (select * from profile_stats),
+ live as (select * from matches where starts<=now() and ends>now()),
+ streak_count as (
+   select *,count(*) filter(where not hit) over(partition by player order by ends,mode,event) as losses
+   from results where hit is not null
+ ), earned as (
+   select player,ends,mode,asset,xp,
+     sum(xp) over(partition by player order by ends,mode,event) as xp_total,
+     row_number() over(partition by player,losses order by ends,mode,event) as consecutive
+   from streak_count where hit
+ ), activity as (
+   select c.player,c.stamped atime,c.mode,c.asset,'pick'::text kind,0 xp from results c
+   union all select c.player,c.ends,c.mode,c.asset,'win',c.xp from results c where hit
+   union all select player,ends,mode,asset,'streak',consecutive from earned where consecutive in (3,7,10,25,50,100)
+   union all select player,ends,mode,asset,'rank',xp_total from earned
+      where exists(select 1 from unnest(array[500,1500,5000,15000,50000]) threshold where threshold>xp_total-xp and threshold<=xp_total)
+   union all select p.id,p.joined,'','','join',0 from players p
+ ), recent as (select a.*,p.alias,p.avatar from activity a join players p on p.id=a.player order by a.atime desc limit 8),
+ my_calls as (select * from results where player=viewer order by stamped desc limit 80)
+ select jsonb_build_object(
+  'me',(select to_jsonb(p) from profiles p where id=viewer),
+  'account',(select jsonb_build_object('id',id,'avatar',avatar,'verified',wallet is not null) from players where id=viewer),
+  'focus',coalesce((select to_jsonb(p) from profiles p where id=focus),
+    (select jsonb_build_object('id',p.id,'alias',p.alias,'avatar',p.avatar,'verified',p.wallet is not null) from players p where id=focus)),
+  'board',(select coalesce(jsonb_agg(to_jsonb(p) order by position),'[]') from profiles p where position<=100 or (active and week_rank<=100) or id=viewer),
+  'online',(select count(*) from presence where seen>now()-interval '2 min'),
+  'people',(select count(*) from profiles),
+  'participants',(select count(distinct player) from results where stamped>=current_date),
+  'totalXP',(select coalesce(sum(today),0) from profiles),
+  'distributed',(select coalesce(sum(paid),0)::text from days),
+  'daily',social_counts(viewer,'daily',(select max(d)::timestamptz from days)),
+  'matches',(select coalesce(jsonb_object_agg(mode,jsonb_build_object('start',ms(starts),'lock',ms(locks),'end',ms(ends),
+    'xp',xp,'prices',prices,'votes',social_counts(viewer,mode,starts))),'{}') from live),
+  'feed',(select coalesce(jsonb_agg(jsonb_build_object('id',player,'alias',alias,'avatar',avatar,'mode',mode,'asset',asset,
+    'type',kind,'time',ms(atime),'xp',xp) order by atime desc),'[]') from recent),
+  'calls',(select coalesce(jsonb_agg(jsonb_build_object('asset',asset,'mode',mode,'end',ms(ends),'side',side,
+      'target',target,'close',close,'xp',xp,'hit',hit) order by stamped desc),'[]') from my_calls))
+$$;

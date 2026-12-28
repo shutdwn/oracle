@@ -78,7 +78,7 @@ function accept(result){
 }
 function profileSummary(){
   const r=rank(me.points);
-  return '<div class="line"><b class="smallcap">YOUR PROGRESS</b>'+btn('account','View profile →','','link')+'</div>'+
+  return '<div class="line"><b class="smallcap">YOUR PROGRESS</b><a href="#me" class="link">View profile →</a></div>'+
   '<div class="person">'+face(me.avatar)+'<div><h3>'+r.name+'</h3><p>'+fmt(me.points)+' XP · '+(me.position?'Rank #'+me.position:'Unranked')+'</p></div></div>'+
   meter(r.pct)+'<p class="tiny">'+(r.next?fmt(r.next.min-me.points)+' XP to '+r.next.name:'Highest rank achieved')+'</p>'+
   '<a class="pool" href="#pool"><span>✦ &nbsp; Test pool</span><b>'+coins(BigInt(data.round.pool)+BigInt(data.round.carry))+' SOL →</b></a>';
@@ -93,9 +93,16 @@ function predict(e,r){
     '<p class="hint">'+(e.shift?'Community target':'Opening price')+' · Ties count as No</p>'+
     (locked?'<div class="locked">Entries closed</div>':'<div class="actions choices">'+act('yes')+act('no')+'</div>'))+'</article>';
 }
+function activity(x){
+  if(x.type==='join')return 'joined Oracle';
+  if(x.type==='rank')return 'reached '+rank(x.xp).name;
+  if(x.type==='streak')return 'hit a '+x.xp+'-win streak';
+  if(x.type==='win')return 'earned '+x.xp+' XP on '+x.asset;
+  return 'sealed '+(x.asset==='ETH'?'an ':'a ')+x.asset+' '+modes[x.mode].name+' pick';
+}
 function recent(){
   return '<div class="panel"><div class="line"><h3>Live activity</h3>'+pill('● Live','live')+'</div>'+
-    (a.feed.map(x=>'<div class="row feed">'+player({...x,id:x.id})+'<span>'+(x.type==='join'?'joined Oracle':x.type==='win'?'earned '+x.xp+' XP on '+x.asset:'sealed a '+x.asset+' '+modes[x.mode].name+' pick')+'</span><small>'+stamp(x.time,true)+'</small></div>').join('')||empty('Activity appears when a player joins.'))+'</div>';
+    (a.feed.map(x=>'<div class="row feed">'+player({...x,id:x.id})+'<span>'+activity(x)+'</span><small>'+stamp(x.time,true)+'</small></div>').join('')||empty('Activity appears when a player joins.'))+'</div>';
 }
 function play(){
   const r=all[mode];
@@ -120,7 +127,8 @@ function leaders(){
     '<div class="panel board">'+leaderRows(list,wk)+'</div><p>Season Zero includes all predictions since the league opened. Future seasons will keep your lifetime XP.</p>';
 }
 function profile(p,mine=false){
-  if(!p)return empty('This player has not made a prediction yet.');
+  if(!p)return empty('This profile is unavailable.');
+  p={...stats,...p};
   const info=statsFor(p),r=rank(p.points);
   return title(mine?'My profile':'Player profile','Season Zero · '+(p.member?'Predictor #'+p.member:'Join a round to rank'),mine?btn('account','Edit profile','','primary'):'<a href="#ranks">← Leaderboard</a>')+
    '<div class="panel"><div class="line"><div class="person big">'+face(p.avatar)+'<div><h2>@'+esc(p.alias)+linked(p)+'</h2><p>'+r.name+' · '+fmt(p.points)+' XP</p></div></div>'+
@@ -142,7 +150,7 @@ function pool(){
   const r=data.round,budget=BigInt(r.pool)+BigInt(r.carry);
   const pct=a.totalXP?100*me.today/a.totalXP:0;
   const est=a.totalXP?budget*BigInt(me.today)/BigInt(a.totalXP):0n;
-  return title('Reward pool','Practice economics for Season Zero. No deposits, token purchases or real payouts.',btn('help','How it works','','soft'))+
+  return title('Reward pool','See how today’s test pool is split. No deposits, token purchases or real payouts.',btn('help','How it works','','soft'))+
    '<div class="panel reward"><div class="line"><div>'+pill('✦ SIMULATED SOL')+'<h1>'+coins(budget)+' SOL</h1></div><div class="counter" id="countdown"></div></div>'+
    '<div class="numbers">'+label('Your XP today',fmt(me.today))+label('Total XP today',fmt(a.totalXP))+label('Current share',pct.toFixed(2)+'%')+label('Estimated reward',coins(est)+' SOL')+'</div>'+
    '<p>Based on settled XP across all four modes. Shares can change until the daily calculation. Actions that settle at midnight count toward the day just ended.</p></div>'+
@@ -168,7 +176,7 @@ function render(){
   $('hero').hidden=screen!=='play';
   $('summary').innerHTML=profileSummary();
   document.querySelectorAll('[data-tab]').forEach(n=>n.classList.toggle('active',n.dataset.tab===screen));
-  $('screen').innerHTML=({play,ranks:leaders,pool,community,me:()=>profile(me,true),player:()=>profile(a.focus||a.board.find(p=>p.id===focusId),me.id===focusId)})[screen]();
+  $('screen').innerHTML=({play,ranks:leaders,pool,community,me:()=>profile(me,true),player:()=>profile(a.board.find(p=>p.id===focusId)||(a.focus?.id===focusId&&a.focus),me.id===focusId)})[screen]();
   tick();
 }
 function tick(){
@@ -236,7 +244,11 @@ async function act(t,v){
  case 'help':help();break;
  case 'retry':accept(await request());break;
  case 'account':settings();break;
- case 'play':$('screen').scrollIntoView({behavior:'smooth',block:'start'});$('screen').focus({preventScroll:true});break;
+ case 'play':{
+   const available=Object.keys(modes).find(k=>all[k]?.lock>now()&&all[k].events.some(e=>!all[k].votes[e.id]));
+   if(available&&(!all[mode]||now()>=all[mode].lock||all[mode].events.every(e=>all[mode].votes[e.id]))){mode=available;render()}
+   $('screen').scrollIntoView({behavior:'smooth',block:'start'});$('screen').focus({preventScroll:true});break;
+ }
  case 'mode':mode=v;render();if(!all[v]||now()>=all[v].end)accept(await request());break;
  case 'period':period=v;render();break;
  case 'select':{
