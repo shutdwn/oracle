@@ -1021,13 +1021,15 @@ header .logo span{color:#e6b7ff}
  .eventGrid{grid-template-columns:1fr}
  .eventArt{width:94px;right:6%}
  .eventCover:after{top:-35%}
- .eventCover>div{width:calc(100% - 125px)}
+ .eventCover>div{width:calc(100% - 117px)}
+ .eventCover h3{text-wrap:pretty}
 }
 @media(max-width:510px){
  #channels .icon{display:none}
  #channels a{font-size:clamp(.715rem,3.24vw,.87rem);padding-inline:5px;letter-spacing:-.02em}
  .eventHead h2{font-size:1.04rem}
- .eventHead small{max-width:130px;line-height:1.2;margin:0}
+ .eventHead small{white-space:nowrap;line-height:1.2;margin:0}
+ .eventHead small span{display:none}
  .eventHead,.eventCard{border-radius:19px}
 }
 @media(max-width:740px) and (max-height:960px){
@@ -1047,4 +1049,21 @@ header .logo span{color:#e6b7ff}
  .eventHead h2{font-size:.96rem}
  .eventWhen{font-size:.69rem}
  .eventBody .line{gap:4px}
+}
+@media(max-width:740px) and (max-height:733px){
+ /* Give short screens a compact help link on the season line. */
+ #hero{padding:10px 0}
+ .intro{display:grid;grid-template-columns:1fr auto;align-items:center;row-gap:5px}
+ .intro .season{justify-content:flex-start;margin:0;gap:7px;padding-left:4px}
+ .season>span:first-child{gap:5px}
+ .intro .actions{margin:0}
+ .intro .actions .primary{display:none}
+ .intro .actions .quiet{min-height:32px;min-width:0;padding:5px 10px;font-size:.78rem}
+ .intro h1{grid-row:2;grid-column:1/-1}
+ #channels{margin-top:10px}
+}
+@media(max-width:350px) and (max-height:733px){
+ .season,#online{font-size:.58rem}
+ .intro .season{gap:5px}
+ .intro .actions .quiet{font-size:.71rem}
 }

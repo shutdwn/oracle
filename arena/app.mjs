@@ -1,5 +1,5 @@
 import {landscape} from './sky.mjs?v=wave2';
-import {channelLinks,eventBoard,eventDialog,eventHistory,refreshLocks} from './events.mjs?v=events1';
+import {channelLinks,eventBoard,eventDialog,eventHistory,refreshLocks} from './events.mjs?v=events2';
 import {icon,coin} from './art.mjs';
 import {watchQuotes,paintQuotes} from './ticker.mjs?v=wave1';
 import {buildHub,questRows,styleFor,styledFace,level} from './progress.mjs?v=orbit1';
@@ -369,9 +369,9 @@ function settings(){
     '<hr><a href="#me">Full profile &amp; prediction history →</a>');
 }
 function help(){
-  show('How to play','<img class="helpArt" width="460" height="128" src="./arena/night.jpg" alt=""><h3>Global Events &amp; Esports</h3><p>Choose a category and open Rules &amp; source to see what counts. Each correct event prediction adds 50 XP to your rank. These events are separate from crypto quests and pool shares. A void event has no effect on your score.</p><h3>1. Choose a crypto round</h3><p>Choose a coin or use the grid button to compare all predictions. Pick Yes if you think the next Coinbase opening price will be above the target. A tie counts as No. Times use UTC.</p>'+
+  show('How to play','<img class="helpArt" width="460" height="128" src="./arena/night.jpg" alt=""><h3>World events, esports and sports</h3><p>Choose a category and open Rules &amp; source to see what counts. Each correct event prediction adds 50 XP to your rank. These events are separate from crypto quests and pool shares. A void event has no effect on your score.</p><h3>1. Choose a crypto round</h3><p>Choose a coin or use the grid button to compare all predictions. Pick Yes if you think the next Coinbase opening price will be above the target. A tie counts as No. Times use UTC.</p>'+
    Object.values(modes).map(m=>line(m.name+' · '+m.duration+'<small>Locks after '+m.locks+'</small>',m.xp+' XP')).join('')+
-   '<h3>2. Seal your choice</h3><p>One answer per question. You can see the vote split after sealing. Your answer becomes public under your alias after settlement.</p>'+
+   '<h3>2. Seal your choice</h3><p>One answer per question. You can see the vote split after sealing. Crypto answers become public under your alias after settlement. Event picks stay in your private history.</p>'+
    '<h3>3. Earn XP</h3><p>A correct call adds XP to your Season Zero rank. Crypto calls settle automatically, with a delay if prices are unavailable. Streaks count consecutive correct answers in settlement order.</p>'+
    '<p>Earn 10 Reward Points per correct pick on the first three calls in each mode per settlement day, plus the community question. Your pool share equals your RP divided by total RP. Extra predictions, quests and referrals earn XP only. Unallocated amounts roll over. No real SOL is transferred.</p>'+
    '<a href="./rewards/index.html?practice">Try local practice →</a>');
@@ -446,7 +446,7 @@ async function act(t,v){
  }
  case 'play':{
    if(data&&category!=='crypto'){
-     eventFilter='all';render();
+     if(eventFilter==='results'||eventFilter==='mine'){eventFilter='all';render()}
      $('screen').scrollIntoView({block:'start',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
      $('screen').focus({preventScroll:true});break;
    }

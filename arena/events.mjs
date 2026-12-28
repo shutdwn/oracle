@@ -38,10 +38,10 @@ function decision(e,time,btn){
 }
 function tile(e,time,btn){
  const live=open(e,time);
- const when=e.outcome?'Settled':live?'Locks in':'Awaiting result';
+ const when=e.outcome?(e.outcome==='void'?'Void':'Settled'):'Awaiting result';
  return `<article class="panel eventCard" aria-label="${esc(e.series)}">
    <div class="eventCover ${esc(e.kind)}">${art(e)}
-    <div><span>${tags[e.kind]}</span><h3>${esc(e.series)}</h3></div>
+    <div><span>${tags[e.kind]}</span><h3>${esc(e.series.replace('Counter-Strike 2','CS2'))}</h3></div>
    </div>
    <div class="eventBody">
     <div class="line"><span class="eventWhen">${icon('clock')}${live?
@@ -70,13 +70,13 @@ export function eventBoard(fixtures,category,filter,time,btn){
  const tabs=Object.entries(choices).map(([id,name])=>`<button data-do="eventFilter" data-val="${id}" aria-pressed="${filter===id}">${name}</button>`).join('');
  const none=filter==='mine'?'Your sealed picks will appear here.':filter==='results'?'Results appear after verification.':'No events in this category right now.';
  return `<section aria-label="${channels[category]}"><div class="panel eventHead"><div><h2>${channels[category]}</h2>
-     <small>Free to play · XP only · Times in UTC</small></div><div class="eventFilters" role="group" aria-label="Filter events">${tabs}</div></div>
+     <small><span>Free to play · </span>XP only · UTC</small></div><div class="eventFilters" role="group" aria-label="Filter events">${tabs}</div></div>
      <div class="eventGrid">${cards.map(e=>tile(e,time,btn)).join('')||'<p class="panel empty">'+none+'</p>'}</div></section>`;
 }
 export function eventDialog(e,time,side,btn){
  const automatic=e.kind==='space'||e.kind==='nhl';
  const status=e.outcome?`<p><b>Result · ${label(e.outcome)}</b> ${esc(e.evidence)} ${link(e.proof,'Evidence')}</p>`:
-  `<p>${automatic?'Automatic check':'Organizer result checked by Oracle'} after ${stamp(e.review)} UTC. If no result can be verified in seven days, the question is void.</p>`;
+  `<p>${automatic?'Automatic check':'An Oracle moderator checks the official result'} after ${stamp(e.review)} UTC. If no result can be verified in seven days, the question is void.</p>`;
  const choice=side?`<p>You chose <b>${label(side)}</b>. Your answer is final. Correct answers earn ${e.xp} XP. Event picks do not affect the test pool.</p>
   <div class="actions">${btn('close','Go back')}${btn('sealEvent','Seal '+label(side),e.id+':'+side+':'+e.lock,'primary')}</div>`:
   (e.side?'<p>Your pick · <b>'+label(e.side)+'</b></p>':'')+decision(e,time,btn);
