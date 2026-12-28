@@ -1,4 +1,4 @@
-import {landscape} from './sky.mjs';
+import {landscape} from './sky.mjs?v=wave2';
 import {icon,coin} from './art.mjs';
 import {watchQuotes,paintQuotes} from './ticker.mjs?v=wave1';
 import {buildHub,questRows,styleFor,styledFace,level} from './progress.mjs?v=orbit1';

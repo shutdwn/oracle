@@ -47,8 +47,8 @@ export function landscape(canvas) {
     }
     ctx.globalAlpha=1;
     // Small pixel stars pulse over the ridgelines.
-    const stars=compact?[[.073,.49,1.4],[.922,.28,1.6],[.85,.66,1.2]]:
-      [[.065,.46,2.3],[.183,.64,1.5],[.253,.29,1.1],[.79,.53,1.8],[.921,.34,2.4],[.964,.68,1.3]];
+    const stars=compact?[[.043,.49,1.2],[.945,.28,1.45],[.946,.66,1.2]]:
+      [[.065,.46,2.3],[.183,.64,1.5],[.237,.265,1.1],[.79,.53,1.8],[.921,.34,2.4],[.964,.68,1.3]];
     for(const [x,y,r] of stars){
       const pulse=Math.sin(t*2+x*31);
       const p=r*(1+.11*pulse);

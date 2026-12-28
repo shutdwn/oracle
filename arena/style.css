@@ -578,7 +578,8 @@ html{scroll-behavior:auto}
  --purple:#c5acff;--faint:#342c57;--accent:#a495ff;--topbar:#1a1e36;--roseInk:#ddd3ff;
  --shadow:0 14px 46px #03081f35;
 }
-body{overflow-x:clip;background:linear-gradient(180deg,var(--faint),transparent 460px)}
+html,body{overflow-x:clip}
+body{background:linear-gradient(180deg,var(--faint),transparent 460px)}
 main.wrap{width:min(1100px,92%);isolation:isolate}
 header{position:sticky;z-index:8;top:0;padding:18px 0 0;pointer-events:none}
 .bar{
@@ -627,10 +628,10 @@ header .logo span{color:#e6b7ff}
 #online:not(:empty):before{box-shadow:0 0 0 3px #0e9b8330;background:#078968}
 [data-theme=dark] #online:not(:empty):before{background:#66ffe2}
 .intro h1{
- font-size:clamp(3.75rem,6.25vw,5.75rem);font-weight:600;letter-spacing:-.071em;
+ font-size:clamp(3.75rem,6.25vw,5.75rem);font-weight:600;letter-spacing:-.043em;word-spacing:.045em;
  line-height:1.04;margin:15px 0 16px;text-wrap:balance;
 }
-.intro em{font:italic 400 1.12em/.9 Instrument,Georgia,serif;color:var(--roseInk);letter-spacing:-.034em;padding-right:.06em}
+.intro em{font:italic 400 1.12em/.9 Instrument,Georgia,serif;color:var(--roseInk);letter-spacing:-.026em;word-spacing:normal;padding-right:.06em}
 .intro p{color:#473551;font-weight:475;font-size:1.09rem;letter-spacing:-.021em;line-height:1.45;text-wrap:balance}
 [data-theme=dark] .intro p{color:#edeaff}
 .intro .actions{justify-content:center;gap:11px;margin-top:26px}
@@ -917,17 +918,24 @@ header .logo span{color:#e6b7ff}
  .trace,.ticket{padding-inline:12px}
  .spot strong{font-size:1.36rem}
 }
-@media(max-width:740px) and (max-height:820px){
- #hero{padding:20px 0 38px}
- .intro h1{font-size:2.55rem;margin-block:8px}
+@media(max-width:740px) and (max-height:886px){
+ #hero{padding:24px 0 38px}
+ .intro h1{font-size:clamp(1.6rem,9.35vw,2.8rem);line-height:1.12;margin-block:10px}
+ .intro h1 em{display:inline;font-size:1.12em}
+ .intro .actions{margin-top:15px}
+ .trace,.ticket{padding-block:10px}
+ .graph,.emptyPlot,.waiting{height:78px}
+}
+@media(max-width:740px) and (max-height:825px){
+ #hero{padding:19px 0 30px}
+ .intro h1{margin-block:8px}
  .intro p{font-size:.82rem}
  .intro .actions{margin-top:12px}
  .graph,.emptyPlot,.waiting{height:72px}
 }
-@media(max-width:740px) and (max-height:735px){
+@media(max-width:740px) and (max-height:786px){
  #hero{padding:18px 0 26px}
- .intro h1,.intro h1 em{display:inline-block;font-size:clamp(1.73rem,8vw,2.45rem);margin:0}
- .intro h1 em{font-size:1.13em}
+ .intro h1{font-size:clamp(1.58rem,9.1vw,2.45rem);margin:0}
  .intro .season{display:flex;justify-content:center;margin-bottom:6px}
  .intro p{display:none}
  .graph,.emptyPlot,.waiting{height:57px}
