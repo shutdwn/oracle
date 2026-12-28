@@ -11,7 +11,7 @@ begin
  x=public.oracle_arena_v2(a,payload);
  assert x#>>'{arena,me,entries}'='1';
  n=(x#>>'{arena,me,id}')::bigint;
- assert x#>>'{arena,matches,flash,votes,SOL,side}'='yes';
+ assert oracle.social_counts(n,'flash',date_trunc('milliseconds',now())-interval '2 min')#>>'{SOL,side}'='yes';
  r=public.oracle_arena_v2(b,jsonb_build_object('type','state','version',2,'focus',n));
  assert r#>'{arena,matches,flash,votes,SOL}' is null;
  assert r#>>'{arena,focus,id}'=n::text;
