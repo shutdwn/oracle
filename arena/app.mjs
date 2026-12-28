@@ -1,0 +1,313 @@
+import {shareCard,saveCard,shareImage} from './share.mjs';
+import {rank,stats,badges,tiers,modes,fmt,coins,esc,stamp,clock,avatar,rounds,medal} from './model.mjs';
+const $=id=>document.getElementById(id);
+const url=document.documentElement.dataset.league;
+const slot='oracle.league.device.v1';
+const names=['SOL','BTC','ETH'];
+const titles={SOL:'Solana',BTC:'Bitcoin',ETH:'Ethereum'};
+const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+const json=v=>JSON.stringify(v);
+const btn=(act,label,val='',cls='')=>'<button class="'+cls+'" data-do="'+act+'" data-val="'+esc(val)+'">'+label+'</button>';
+const label=(name,value)=>'<div><small>'+name+'</small><strong>'+value+'</strong></div>';
+const title=(heading,desc,cta='')=>'<div class="line heading"><div><h2>'+heading+'</h2><p>'+desc+'</p></div>'+cta+'</div>';
+const pill=(v,cls='')=>'<span class="pill '+cls+'">'+v+'</span>';
+const empty=s=>'<p class="empty">'+s+'</p>';
+const dollar=n=>'$'+(n/1e6).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:6});
+const meter=p=>'<div class="meter"><i style="width:'+p+'%"></i></div>';
+const line=(x,y)=>'<div class="line row"><span>'+x+'</span><b>'+y+'</b></div>';
+const face=(v=0)=>'<span class="face f'+v+'">'+avatar[v]+'</span>';
+const linked=p=>p.verified?' <span class="verified" title="Wallet linked" aria-label="Wallet linked">✓</span>':'';
+const player=p=>'<a class="player" href="#player/'+p.id+'">'+face(p.avatar)+'<b>@'+esc(p.alias)+linked(p)+'</b></a>';
+const coin=s=>'<span class="coin '+s+'">'+(s==='SOL'?'<svg viewBox="0 0 32 32" width="28" aria-hidden="true"><defs><linearGradient id="sol" x2=".3" y2="1"><stop stop-color="#13ffc5"/><stop offset="1" stop-color="#ad4aff"/></linearGradient></defs><path d="M7 5H30L25 10H2ZM2 14H25L30 19H7ZM7 23H30L25 28H2Z" fill="url(#sol)"/></svg>':s==='BTC'?'₿':'♦')+'</span>';
+const baseURL='https://shutdwn.github.io/oracle/';
+let key,data,a,me,all,mode,screen='play',focusId,period='season',busy=false,offset=0,noticeTimer,nextRefresh=0,card;
+const now=()=>Date.now()+offset;
+function storeKey(x){
+  try{localStorage.setItem(slot,x);if(localStorage.getItem(slot)!==x)throw Error();key=x}
+  catch{throw Error('Enable browser storage to save your profile.')}
+}
+function getKey(){
+  const saved=localStorage.getItem(slot);
+  if(key&&saved!==key)throw Error('Your profile changed in another tab. Reload this page.');
+  if(!saved)storeKey([...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join(''));
+  else key=saved;
+  return key;
+}
+async function request(action={},id=getKey()){
+  check(/^[0-9a-f]{64}$/.test(id),'Enter your 64-character recovery code.');
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),16000);
+  try{
+    const response=await fetch(url,{method:'POST',body:json({key:id,action:{type:'state',version:2,focus:focusId,...action}}),
+      headers:{'Content-Type':'application/json'},signal:controller.signal,credentials:'omit',cache:'no-store',redirect:'error'});
+    const result=await response.json();
+    check(response.ok,result.error||'League unavailable. Try again.');
+    return result;
+  }catch(e){
+    if(e instanceof TypeError||e.name==='AbortError'||e instanceof SyntaxError)throw Error('No connection to the arena. Check your connection and try again.');
+    throw e;
+  }finally{clearTimeout(timeout)}
+}
+function toast(msg){
+  clearTimeout(noticeTimer);$('toast').textContent=msg;$('toast').hidden=false;
+  noticeTimer=setTimeout(()=>$('toast').hidden=true,4200);
+}
+function show(head,html){
+  $('heading').textContent=head;$('detail').innerHTML=html;$('problem').hidden=true;
+  if(!$('modal').open)$('modal').showModal();
+}
+function close(){
+  if($('modal').open)$('modal').close();
+  $('detail').replaceChildren();card=null;
+}
+function issue(e){
+  if($('modal').open){$('problem').textContent=e.message;$('problem').hidden=false;return}
+  $('error').innerHTML=esc(e.message)+' '+btn('retry','Retry');$('error').hidden=false;
+  if(!data)$('screen').innerHTML='<div class="panel">Shared league offline. <a href="./rewards/index.html?practice">Open local practice →</a></div>';
+}
+function accept(result){
+  check(result.arena,'New version loading. Please retry.');
+  data=result;a=data.arena;offset=data.now-Date.now();
+  all=rounds(data);
+  me={...stats,alias:data.alias,...a.account,...a.me};
+  const open=Object.keys(modes).filter(k=>all[k]?.lock>now());
+  if(!mode)mode=open.find(k=>all[k].events.some(e=>!all[k].votes[e.id]))||open[0]||'flash';
+  $('error').hidden=true;
+  nextRefresh=Date.now()+60000;
+  render();
+}
+function profileSummary(){
+  const r=rank(me.points);
+  return '<div class="line"><b class="smallcap">YOUR PROGRESS</b>'+btn('account','View profile →','','link')+'</div>'+
+  '<div class="person">'+face(me.avatar)+'<div><h3>'+r.name+'</h3><p>'+fmt(me.points)+' XP · '+(me.position?'Rank #'+me.position:'Unranked')+'</p></div></div>'+
+  meter(r.pct)+'<p class="tiny">'+(r.next?fmt(r.next.min-me.points)+' XP to '+r.next.name:'Highest rank achieved')+'</p>'+
+  '<a class="pool" href="#pool"><span>✦ &nbsp; Test pool</span><b>'+coins(BigInt(data.round.pool)+BigInt(data.round.carry))+' SOL →</b></a>';
+}
+function predict(e,r){
+  const vote=r.votes[e.id],pct=vote?Math.round(100*vote.yes/vote.total):0;
+  const locked=now()>=r.lock;
+  const act=answer=>btn('select',(answer==='yes'?'↗ Yes':'↘ No'),[mode,r.start,e.id,answer].join(':'),answer);
+  return '<article class="panel market"><div class="line"><div class="person">'+coin(e.asset)+'<div><h3>'+titles[e.asset]+'</h3><small>'+e.asset+' / USD</small></div></div>'+
+    pill('✦ +'+r.xp+' XP')+'</div><h3 class="question">Will '+e.asset+' finish above <b>'+dollar(e.level)+'</b>?</h3>'+
+    (vote?'<div class="sentiment"><div class="line"><b>✓ Sealed · '+(vote.side==='yes'?'Yes':'No')+'</b><small>'+vote.total+' votes</small></div>'+meter(pct)+'<div class="line"><small>Yes '+pct+'%</small><small>No '+(100-pct)+'%</small></div></div>':
+    '<p class="hint">'+(e.shift?'Community target':'Opening price')+' · Ties count as No</p>'+
+    (locked?'<div class="locked">Entries closed</div>':'<div class="actions choices">'+act('yes')+act('no')+'</div>'))+'</article>';
+}
+function recent(){
+  return '<div class="panel"><div class="line"><h3>Live activity</h3>'+pill('● Live','live')+'</div>'+
+    (a.feed.map(x=>'<div class="row feed">'+player({...x,id:x.id})+'<span>'+(x.type==='join'?'joined Oracle':x.type==='win'?'earned '+x.xp+' XP on '+x.asset:'sealed a '+x.asset+' '+modes[x.mode].name+' pick')+'</span><small>'+stamp(x.time,true)+'</small></div>').join('')||empty('Activity appears when a player joins.'))+'</div>';
+}
+function play(){
+  const r=all[mode];
+  const other=Object.keys(modes).find(k=>all[k]?.lock>now()&&all[k].events.some(e=>!all[k].votes[e.id]));
+  const switcher=Object.entries(modes).map(([k,m])=>btn('mode',m.name+' <small>'+m.duration+'</small>',k,k===mode?'active':'')).join('');
+  const open=r&&r.lock>now();
+  return '<div class="line sectionTitle"><h2>Make a prediction</h2><span class="counter" id="countdown"></span></div>'+
+    '<div class="line selectMode"><div class="switcher">'+switcher+'</div><small>'+(r?'Results '+stamp(r.end)+' UTC · Coinbase':'Waiting for Coinbase')+'</small></div>'+
+    (r?'<div class="markets">'+r.events.map(e=>predict(e,r)).join('')+'</div>':empty('The next round is opening. Waiting for verified prices.'))+
+    ((!open||r.events.every(e=>r.votes[e.id]))&&other&&other!==mode?'<p class="more">'+btn('mode','Play '+modes[other].name+' →',other,'soft')+'</p>':'')+
+    '<div class="below"><div class="panel"><div class="line"><h3>Season leaders</h3><a href="#ranks">Full ranking →</a></div>'+leaderRows(a.board.slice(0,5),false,true)+'</div>'+recent()+'</div>';
+}
+function leaderRows(rows,week=false,compact=false){
+  return rows.map(p=>'<div class="standing row '+(p.id===me.id?'mine':'')+'"><b class="place">'+medal(week?p.week_rank:p.position)+'</b>'+player(p)+
+   (compact?'':'<small>'+rank(p.points).name+'</small>')+'<strong>'+fmt(week?p.weekly:p.points)+' XP</strong></div>').join('')||empty('Seal your first prediction to enter the leaderboard.');
+}
+function leaders(){
+  const wk=period==='week';
+  const list=a.board.filter(p=>(!wk||p.active)&&((wk?p.week_rank:p.position)<=100||p.id===me.id)).sort((x,y)=>wk?x.week_rank-y.week_rank:x.position-y.position);
+  return title('Leaderboard',a.people+' predictors · Top 100 and your rank. Weekly XP resets Monday at 00:00 UTC.')+
+    '<div class="switcher">'+[['season','Season Zero'],['week','This week'],['all','All time']].map(([v,t])=>btn('period',t,v,period===v?'active':'')).join('')+'</div>'+
+    '<div class="panel board">'+leaderRows(list,wk)+'</div><p>Season Zero includes all predictions since the league opened. Future seasons will keep your lifetime XP.</p>';
+}
+function profile(p,mine=false){
+  if(!p)return empty('This player has not made a prediction yet.');
+  const info=statsFor(p),r=rank(p.points);
+  return title(mine?'My profile':'Player profile','Season Zero · '+(p.member?'Predictor #'+p.member:'Join a round to rank'),mine?btn('account','Edit profile','','primary'):'<a href="#ranks">← Leaderboard</a>')+
+   '<div class="panel"><div class="line"><div class="person big">'+face(p.avatar)+'<div><h2>@'+esc(p.alias)+linked(p)+'</h2><p>'+r.name+' · '+fmt(p.points)+' XP</p></div></div>'+
+    (p.position?'<div class="actions">'+btn('copy','Copy profile link',p.id,'soft')+(mine&&p.wins?btn('share','Share on X','','primary'):'')+'</div>':'')+'</div>'+
+    '<div class="numbers">'+label('Global rank',p.position?'#'+p.position:'—')+label('Win rate',info.rate)+label('Wins',p.wins)+label('Losses',p.played-p.wins)+label('Win streak',p.streak)+label('Best streak',p.best)+'</div>'+
+    meter(r.pct)+'<p>'+(r.next?fmt(r.next.min-p.points)+' XP to '+r.next.name:'Highest rank achieved')+'</p></div>'+
+    '<div class="below"><div class="panel"><h3>Achievements</h3>'+badges(p).map(([name,text,done])=>'<div class="row person '+(done?'earned':'dim')+'"><span class="token">'+(done?'✦':'○')+'</span><div><b>'+name+'</b><small>'+text+'</small></div></div>').join('')+'</div>'+
+    '<div class="panel"><h3>Ranks</h3>'+tiers.map(([name,n],i)=>line((r.name===name?'● ':'')+name,fmt(n)+' XP')).join('')+'</div></div>'+
+    (mine?historyList():'');
+}
+function statsFor(p){return {rate:p.played?Math.round(p.wins*100/p.played)+'%':'—'}}
+function historyList(){
+  return '<div class="panel history"><h3>Prediction history</h3>'+
+    (a.calls.map((c,i)=>'<div class="row record"><div><b>'+c.asset+' · '+modes[c.mode].name+'</b><small>'+stamp(c.end)+' UTC</small></div>'+
+    '<div>Above '+dollar(c.target)+' · '+(c.side==='yes'?'Yes':'No')+'<small>'+(c.close?'Finished at '+dollar(c.close):'Awaiting result')+'</small></div>'+
+    (c.hit===null?pill('Pending'):c.hit?btn('share','+'+c.xp+' XP · Share',i,'soft'):pill('Miss','off'))+'</div>').join('')||empty('Seal your first prediction in the Arena.'))+'</div>';
+}
+function pool(){
+  const r=data.round,budget=BigInt(r.pool)+BigInt(r.carry);
+  const pct=a.totalXP?100*me.today/a.totalXP:0;
+  const est=a.totalXP?budget*BigInt(me.today)/BigInt(a.totalXP):0n;
+  return title('Reward pool','Practice economics for Season Zero. No deposits, token purchases or real payouts.',btn('help','How it works','','soft'))+
+   '<div class="panel reward"><div class="line"><div>'+pill('✦ SIMULATED SOL')+'<h1>'+coins(budget)+' SOL</h1></div><div class="counter" id="countdown"></div></div>'+
+   '<div class="numbers">'+label('Your XP today',fmt(me.today))+label('Total XP today',fmt(a.totalXP))+label('Current share',pct.toFixed(2)+'%')+label('Estimated reward',coins(est)+' SOL')+'</div>'+
+   '<p>Based on settled XP across all four modes. Shares can change until the daily calculation. Actions that settle at midnight count toward the day just ended.</p></div>'+
+   '<div class="below"><div class="panel"><h3>Test fund</h3>'+line('Simulated daily fees',coins(r.gross)+' SOL')+line('Rewards · 80%',coins(r.pool)+' SOL')+
+   line('Development · 15%',coins(r.dev)+' SOL')+line('Reserve · 5%',coins(r.reserve)+' SOL')+line('Carried forward',coins(r.carry)+' SOL')+'</div>'+
+   '<div class="panel"><h3>All-time allocations</h3>'+line('Total simulated',coins(a.distributed)+' SOL')+line('Your total',coins(data.balance)+' SOL')+
+   '<p>No token is live. Creator fees and on-chain transfers are disabled. XP has no cash value and does not guarantee future rewards.</p><a href="#me">View your predictions →</a></div></div>'+
+   '<div class="panel history"><div class="line"><h3>Daily allocations</h3>'+btn('export','Export JSON','','soft')+'</div>'+
+   (data.history.map(h=>line(stamp(h.start).split(' · ')[0]+' · '+fmt(h.points)+' XP<br><small>Your share '+coins(h.mine?.award||0)+' SOL</small>',coins(h.paid)+' SOL '+btn('ledger','Details',h.start,'link'))).join('')||empty('No completed days yet.'))+'</div>';
+}
+function community(){
+  const can=now()<data.round.lock;
+  return title('Community','Propose a bonus price target for tomorrow. The most popular target wins. Ties use the sorted target ID.')+
+    '<div class="below"><div><div class="panel"><h3>Tomorrow’s challenge</h3>'+
+    (can&&!data.proposals.some(x=>x.mine)?'<div class="actions voting"><select id="asset" aria-label="Asset">'+names.map(v=>'<option>'+v+'</option>').join('')+'</select><select id="shift" aria-label="Target">'+[1,3,5,-1,-3,-5].map(v=>'<option value="'+v+'">'+(v>0?'+':'')+v+'%</option>').join('')+'</select>'+btn('propose','Submit & vote','','primary')+'</div>':'')+
+    (data.proposals.map(x=>line(x.asset+' '+(x.shift>0?'+':'')+x.shift+'% '+(x.mine?'· yours':''),x.votes+' votes '+(data.voted===x.id?pill('Voted','live'):can?btn('vote','Vote',x.id,'soft'):''))).join('')||empty('No proposals yet.'))+
+    '<p>'+(can?'One proposal and one movable vote per profile. Voting closes at 18:00 UTC.':'Voting is closed for today.')+'</p></div></div>'+recent()+'</div>';
+}
+function render(){
+  $('user').innerHTML=face(me.avatar)+'<b>@'+esc(me.alias)+'</b><span>⌄</span>';
+  $('user').disabled=false;
+  $('online').textContent='● '+a.online+' online';
+  $('hero').hidden=screen!=='play';
+  $('summary').innerHTML=profileSummary();
+  document.querySelectorAll('[data-tab]').forEach(n=>n.classList.toggle('active',n.dataset.tab===screen));
+  $('screen').innerHTML=({play,ranks:leaders,pool,community,me:()=>profile(me,true),player:()=>profile(a.focus||a.board.find(p=>p.id===focusId),me.id===focusId)})[screen]();
+  tick();
+}
+function tick(){
+  const c=$('countdown');if(!c||!data)return;
+  const r=screen==='pool'?data.round:all[mode];
+  if(!r){c.textContent='Updating prices';return}
+  const isPool=screen==='pool',locked=now()>=r.lock,until=(locked||isPool?r.end:r.lock)-now();
+  c.textContent=until<=0?'Settling…':(isPool?'Allocation in ':locked?'Results in ':'Locks in ')+clock(until);
+  if(!isPool&&locked&&$('screen').querySelector('.choices'))render();
+}
+function route(){
+  const [hash,id]=location.hash.slice(1).split('/');
+  screen=['play','ranks','pool','community','me','player'].includes(hash)?hash:'play';
+  focusId=screen==='player'&&/^[0-9]{1,14}$/.test(id)?Number(id):undefined;
+  if(data)render();
+}
+function settings(){
+  show('Your profile','<div class="line"><a class="player" href="#me">'+face(me.avatar)+'@'+esc(me.alias)+' →</a>'+pill(rank(me.points).name)+'</div>'+
+    '<p>Choose an avatar</p><div class="avatars">'+avatar.map((v,i)=>btn('avatar',v,i,i===me.avatar?'chosen':'')).join('')+'</div>'+
+    '<label for="nick">Public name · once every 24 hours</label><div class="actions"><input id="nick" maxlength="18" placeholder="Letters, numbers or _" autocomplete="off">'+btn('rename','Save','','primary')+'</div>'+
+    '<hr><h3>Keep your progress</h3><p>'+(data.registered?'Save your private recovery code before clearing site data. Anyone with it can use your profile.':'Save your name or make a prediction to get a recovery code.')+'</p>'+
+    '<div class="actions">'+(data.registered?btn('reveal','Show recovery code','','soft'):'')+btn('recover','Restore profile')+'</div><hr>'+
+    (me.verified?pill('✓ Solana wallet linked','live'):'<h3>Optional wallet link</h3><p>Sign one message to link one wallet to this profile. Linking is permanent. No transaction, payment or balance check. Keep your recovery code for sign-in.</p><div class="actions">'+btn('wallet','Phantom','Phantom','soft')+btn('wallet','Solflare','Solflare','soft')+'</div>')+
+    '<hr><a href="#me">Full profile &amp; prediction history →</a>');
+}
+function help(){
+  show('How to play','<h3>1. Choose a round</h3><p>Pick Yes if you think the next Coinbase opening price will be above the target. A tie counts as No. Times use UTC.</p>'+
+   Object.values(modes).map(m=>line(m.name+' · '+m.duration+'<small>Locks after '+m.locks+'</small>',m.xp+' XP')).join('')+
+   '<h3>2. Seal your choice</h3><p>One answer per question. You can see the vote split after sealing. Your answer becomes public under your alias after settlement.</p>'+
+   '<h3>3. Earn XP</h3><p>A correct call adds XP to your Season Zero rank. Sealed calls settle automatically, with a delay if prices are unavailable. Streaks count consecutive correct answers in settlement order.</p>'+
+   '<p>Your share of today’s simulated pool is your settled XP divided by all settled XP. Unallocated amounts roll over. No real SOL is transferred.</p>'+
+   '<a href="./rewards/index.html?practice">Try local practice →</a>');
+}
+async function wallet(name){
+ const w=name==='Phantom'?window.phantom?.solana:window.solflare;
+ check(w?.signMessage&&w.connect,'Open this website in a browser with '+name+' installed.');
+ const result=await w.connect(),pub=result.publicKey||w.publicKey,address=pub.toString();
+ const {nonce}=await request({type:'challenge'});
+ const msg='Oracle Arena • shutdwn.github.io/oracle/\nLink this Solana wallet to my Oracle profile.\nNo payment or transaction.\nWallet: '+address+'\nNonce: '+nonce;
+ const signed=await w.signMessage(new TextEncoder().encode(msg),'utf8');
+ const encode=bytes=>btoa(String.fromCharCode(...bytes));
+ await update({type:'verify',nonce,publicKey:encode(pub.toBytes()),signature:encode(signed.signature||signed)},'Wallet linked.');
+}
+async function update(action,msg){
+ const fresh=await request(action);
+ close();accept(fresh);toast(msg);
+}
+async function details(start){
+ const h=data.history.find(x=>x.start===+start);
+ const {calls}=await request({type:'ledger',round:+start});
+ show('Daily ledger', '<p>'+stamp(h.start)+' UTC · '+coins(h.paid)+' simulated SOL allocated · '+coins(h.remaining)+' carried</p>'+
+ (calls.map(c=>line('@'+esc(c.player)+' · '+c.asset+' / '+modes[c.mode].name+'<small>Above '+dollar(c.target)+' · '+(c.choice==='yes'?'Yes':'No')+' · Closed '+dollar(c.close)+'</small>','+'+c.xp+' XP')).join('')||empty('No calls on this day.')));
+}
+async function share(i){
+ const win=i===''?a.calls.find(c=>c.hit):a.calls[+i];
+ const link=baseURL+'#player/'+me.id;
+ card=await shareCard(me,win,link);
+ show('Share your result','<div id="preview"></div><p>Download the card and attach it to your post on X, or share the image from your device.</p>'+
+  '<div class="actions"><a class="primary" target="_blank" rel="noopener noreferrer" href="'+esc(card.href)+'">Post on X ↗</a>'+btn('save','Save PNG','','soft')+(card.native?btn('send','Share image'):'')+'</div>');
+ $('preview').append(card.canvas);
+}
+async function act(t,v){
+ switch(t){
+ case 'close':close();break;
+ case 'help':help();break;
+ case 'retry':accept(await request());break;
+ case 'account':settings();break;
+ case 'play':$('screen').scrollIntoView({behavior:'smooth',block:'start'});$('screen').focus({preventScroll:true});break;
+ case 'mode':mode=v;render();if(!all[v]||now()>=all[v].end)accept(await request());break;
+ case 'period':period=v;render();break;
+ case 'select':{
+  const [md,ts,id,s]=v.split(':'),r=all[md];
+  check(r?.start===+ts&&r.lock>now(),'Round closed. Refresh for the next round.');
+  const e=r.events.find(x=>x.id===id);
+  show('Seal prediction?', '<p>'+modes[md].name+' · '+stamp(r.end)+' UTC · +'+r.xp+' XP</p><h3>Will '+e.asset+' finish above '+dollar(e.level)+'?</h3>'+
+   '<p>You chose <b>'+(s==='yes'?'Yes':'No')+'</b>. Your choice is final. Your alias and answer become public after settlement. Entry is free.</p>'+
+   '<div class="actions">'+btn('close','Go back')+btn('seal',s==='yes'?'Seal Yes':'Seal No',v,'primary')+'</div>');
+  break;
+ }
+ case 'seal':{
+  const [md,ts,id,side]=v.split(':');
+  await update({type:'pick',mode:md,round:+ts,id,side},'Prediction saved. Open your profile to save your recovery code.');break;
+ }
+ case 'rename':await update({type:'rename',alias:$('nick').value.trim()},'Name saved.');break;
+ case 'avatar':await update({type:'avatar',avatar:Number(v)},'Avatar saved.');break;
+ case 'copy':await navigator.clipboard.writeText(baseURL+'#player/'+v);toast('Profile link copied.');break;
+ case 'reveal':show('Private recovery code','<p>Store this in a password manager. Never share it. Anyone with this code can use your profile.</p><code>'+esc(getKey())+'</code>');break;
+ case 'recover':show('Restore profile','<p>This switches profiles on this device. Save your current recovery code first. Scores cannot be merged.</p><label for="recovery">Recovery code</label><input type="password" autocomplete="off" spellcheck="false" maxlength="64" id="recovery">'+btn('restore','Restore profile','','primary'));break;
+ case 'restore':{
+  const code=$('recovery').value.trim().toLowerCase();
+  const fresh=await request({type:'restore'},code);
+  check(fresh.registered&&fresh.arena,'Profile not found');storeKey(code);close();accept(fresh);location.hash='me';break;
+ }
+ case 'wallet':await wallet(v);break;
+ case 'vote':await update({type:'vote',round:data.round.start,id:v},'Vote saved.');break;
+ case 'propose':await update({type:'propose',round:data.round.start,asset:$('asset').value,shift:Number($('shift').value)},'Target proposed.');break;
+ case 'ledger':await details(v);break;
+ case 'export':{
+   const ledger=await request({type:'audit'});
+   const file=document.createElement('a');
+   file.href=URL.createObjectURL(new Blob([JSON.stringify(ledger,null,2)],{type:'application/json'}));
+   file.download='oracle-settlements.json';file.click();setTimeout(()=>URL.revokeObjectURL(file.href),3000);
+   break;
+ }
+ case 'share':await share(v);break;
+ case 'save':saveCard(card);break;
+ case 'send':await shareImage(card);break;
+ }
+}
+async function run(fn){
+ if(busy)return;
+ busy=true;$('problem').hidden=true;
+ try{await fn()}catch(e){if(e.name!=='AbortError')issue(e)}
+ finally{busy=false}
+}
+document.addEventListener('click',e=>{
+ const button=e.target.closest('[data-do]');
+ if(button)run(()=>act(button.dataset.do,button.dataset.val||''));
+ if(e.target.closest('a[href^="#"]')&&$('modal').open)close();
+});
+$('modal').addEventListener('cancel',()=>{$('detail').replaceChildren();card=null});
+window.addEventListener('hashchange',()=>{
+ close();route();window.scrollTo(0,0);
+ if(focusId||Date.now()>nextRefresh-40000)nextRefresh=0;
+});
+window.addEventListener('storage',e=>{if(!e.key||e.key===slot)location.reload()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)nextRefresh=0});
+async function refresh(){
+ nextRefresh=Date.now()+30000;
+ const asset=$('asset')?.value,shift=$('shift')?.value;
+ const fresh=await request();
+ accept(fresh);
+ if(asset&&$('asset')){$('asset').value=asset;$('shift').value=shift}
+ if(!all.flash||!all.hourly||!all.weekly||all.flash.end<=now()||data.round.end<=now())nextRefresh=Date.now()+15000;
+}
+route();run(refresh);
+setInterval(()=>{
+ if(!data||document.hidden||busy||$('modal').open)return;
+ tick();
+ if(['asset','shift'].includes(document.activeElement?.id))return;
+ if(Date.now()>=nextRefresh)run(refresh);
+},1000);

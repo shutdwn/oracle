@@ -8,12 +8,13 @@ const headers={
   'Content-Type':'application/json',
   'X-Content-Type-Options':'nosniff'
 };
-const actions=new Set(['state','restore','rename','pick','propose','vote','audit']);
+const actions=new Set(['state','restore','rename','pick','propose','vote','audit','avatar','ledger','challenge','verify']);
 const messages=new Set([
   'Profile not found','Use 3–18 letters, digits or underscores','Name unavailable',
   'You can change your name once per day','Round closed','Invalid choice','Already sealed',
   'Invalid proposal','Target already submitted or daily limit reached','Unknown proposal',
-  'Waiting for market data'
+  'Waiting for market data','Wallet already linked','Link expired','Invalid avatar',
+  'Too many attempts. Try later.','Profile limit reached. Try later.'
 ]);
 const fail=(status,error)=>Response.json({error},{status,headers});
 async function fingerprint(key){
@@ -36,7 +37,28 @@ async function readBody(req) {
 
 // Guest credentials are random 32-byte bearer keys. Only their digest reaches Postgres.
 // Burst protection is per worker, not a guarantee of one profile per human.
-export function createHandler(rpc) {
+export function walletMessage(address,nonce){
+  return 'Oracle Arena • shutdwn.github.io/oracle/\nLink this Solana wallet to my Oracle profile.\nNo payment or transaction.\nWallet: '+address+'\nNonce: '+nonce;
+}
+export function solAddress(bytes){
+  const alphabet='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+  let n=0n,s='';
+  for(const x of bytes)n=n*256n+BigInt(x);
+  while(n){s=alphabet[Number(n%58n)]+s;n/=58n}
+  for(const x of bytes){if(x)break;s='1'+s}
+  return s;
+}
+async function verifyProof({publicKey,signature,nonce}){
+  if(typeof publicKey!=='string'||typeof signature!=='string'||typeof nonce!=='string'||!/^[0-9a-f-]{36}$/.test(nonce))return;
+  const unpack=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  const bytes=unpack(publicKey),sig=unpack(signature);
+  if(bytes.length!==32||sig.length!==64)return;
+  const address=solAddress(bytes);
+  const key=await crypto.subtle.importKey('raw',bytes,{name:'Ed25519'},false,['verify']);
+  const message=new TextEncoder().encode(walletMessage(address,nonce));
+  if(await crypto.subtle.verify({name:'Ed25519'},key,sig,message))return address;
+}
+export function createHandler(rpc,salt='test') {
   const bursts=new Map();
   let until=0;
   return async req=>{
@@ -53,9 +75,20 @@ export function createHandler(rpc) {
     const count=bursts.get(visitor_hash)||0;
     if(count>=45||bursts.size>=10000)return fail(429,'Please wait a minute and retry.');
     bursts.set(visitor_hash,count+1);
-    const {type,alias,round,id,side,asset,shift}=action;
+    const {type,alias,round,id,side,asset,shift,mode,version,avatar,focus,nonce}=action;
+    const safe={type,alias,round,id,side,asset,shift,mode,version,avatar,focus};
+    if(type==='verify'){
+      safe.address=await verifyProof(action).catch(()=>null);
+      if(!safe.address)return fail(401,'Wallet signature rejected.');
+      safe.nonce=nonce;
+    }
+    if(!['state','restore','audit','ledger'].includes(type)){
+      const ip=req.headers.get('cf-connecting-ip')||req.headers.get('x-real-ip')||
+        req.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim()||visitor_hash;
+      safe.network=await fingerprint(salt+'|oracle-arena|'+ip);
+    }
     try{
-      const response=await rpc(JSON.stringify({visitor_hash,action:{type,alias,round,id,side,asset,shift}}));
+      const response=await rpc(JSON.stringify({visitor_hash,action:safe}));
       const data=await response.json();
       if(response.ok && data && typeof data==='object')return Response.json(data,{headers});
       if(data?.code==='P0001' && messages.has(data.message))return fail(409,data.message);

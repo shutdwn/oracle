@@ -6,7 +6,11 @@ const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
 
 test('home links to the shared league and both footers open the Oracle X profile safely',async()=>{
   const home=await read('index.html'), rewards=await read('rewards/index.html');
-  assert.match(home,/class="button rewards-entry" href="\.\/rewards\/index.html"/);
+  assert.match(home,/Prediction Arena/);
+  assert.match(home,/data-do="play">Play now/);
+  assert.match(home,/href="\.\/classic\.html"/);
+  assert.match(await read('classic.html'),/class="button rewards-entry" href="\.\/rewards\/index.html"/);
+  assert.match(rewards,/location.replace\('\.\.\/index.html#play'/);
   assert.match(rewards,/data-service="league"/);
   assert.ok(rewards.includes('data-league="https://qmmamvfapvcureqbzdlm.supabase.co/functions/v1/oracle-league"'));
   assert.match(rewards,/href="\.\.\/index.html"/);

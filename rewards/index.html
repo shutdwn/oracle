@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f8f6ff">
 <meta name="referrer" content="no-referrer">
-<title>Rewards · Oracle</title>
+<title>Play · Oracle</title>
+<script>
+if(document.documentElement.dataset.service==='league' && !new URLSearchParams(location.search).has('practice'))location.replace('../index.html#play');
+</script>
 <link rel="stylesheet" href="./theme.css?v=league1">
 </head>
 <body>
@@ -76,6 +79,6 @@
   <div class="line"><h2 id="modalTitle"></h2><button id="dismiss" aria-label="Close">×</button></div>
   <div id="detail"></div>
 </dialog>
-<script type="module" src="./ui.mjs?v=league1"></script>
+<script type="module" src="./ui.mjs?v=practice2"></script>
 </body>
 </html>

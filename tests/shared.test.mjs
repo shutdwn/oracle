@@ -25,6 +25,8 @@ test('guest API checks origin, key, body size, operation and passes only trusted
   const res=await serve(post(req));
   assert.equal(res.status,200);
   assert.equal(res.headers.get('cache-control'),'no-store');
+  assert.match(calls[0].action.network,/^[0-9a-f]{64}$/);
+  delete calls[0].action.network;
   assert.deepEqual(calls,[{visitor_hash:createHash('sha256').update(key).digest('hex'),action:{type:'pick',id:'SOL',side:'yes',round:10}}]);
 });
 
@@ -67,7 +69,7 @@ test('shared UI keeps its profile on reload and restores it on a different devic
       addEventListener:(_,fn)=>click=fn};
     const noop=()=>{};
     runInNewContext(html.split('<script>')[1].split('</script>')[0],{
-      document,localStorage,fetch,crypto,AbortController,setTimeout:noop,clearTimeout:noop,setInterval:noop
+      document,localStorage,fetch,crypto,AbortController,URLSearchParams,location:{search:''},setTimeout:noop,clearTimeout:noop,setInterval:noop
     });
     await new Promise(r=>setImmediate(r));
     const take=(act,value)=>click({target:{closest:()=>({dataset:{act,value}})}});

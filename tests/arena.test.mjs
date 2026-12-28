@@ -1,0 +1,82 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {walletMessage,solAddress,createHandler} from '../supabase/functions/oracle-league/handler.mjs';
+test('wallet linking requires a signature over the exact address, site and single-use challenge',async()=>{
+ const pair=await crypto.subtle.generateKey({name:'Ed25519'},true,['sign','verify']);
+ const bytes=new Uint8Array(await crypto.subtle.exportKey('raw',pair.publicKey));
+ const address=solAddress(bytes),nonce=crypto.randomUUID();
+ const message=new TextEncoder().encode(walletMessage(address,nonce));
+ const signature=Buffer.from(await crypto.subtle.sign('Ed25519',pair.privateKey,message)).toString('base64');
+ const action={type:'verify',nonce,publicKey:Buffer.from(bytes).toString('base64'),signature,address:'wrong'};
+ let forwarded;
+ const serve=createHandler(async b=>{forwarded=JSON.parse(b).action;return Response.json({ok:true})});
+ const push=overrides=>serve(new Request('https://example.org/',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:'c'.repeat(64),action:{...action,...overrides}})}));
+ assert.equal((await push({nonce:crypto.randomUUID()})).status,401);
+ assert.equal((await push({signature:''})).status,401);
+ assert.equal((await push({})).status,200);
+ assert.equal(forwarded.address,address);
+ assert.equal(forwarded.nonce,nonce);
+ assert.ok(!forwarded.signature);
+});
+import {stats,badges,coins,rank,rounds,clock} from '../arena/model.mjs';
+test('rank boundaries, founder status, pooled lamports and countdown',()=>{
+ assert.equal(rank(499).name,'Rookie');
+ assert.equal(rank(500).name,'Observer');
+ assert.equal(rank(1500).pct,0);
+ assert.equal(rank(50000).name,'Oracle');
+ assert.equal(rank(50000).pct,100);
+ assert.equal(badges({...stats,member:100})[1][2],true);
+ assert.equal(badges({...stats,member:101})[1][2],false);
+ assert.equal(coins('8000000001'),'8.000000001');
+ assert.equal(clock(86402000),'1d 00:00:02');
+});
+
+test('arena renders all modes, seals exactly one forecast and shows the private vote split, weekly ranks, pool, community and profile',async t=>{
+ const events={},nodes={},dataStore=new Map();
+ const noop=()=>{};
+ const dom=id=>nodes[id]??={id,addEventListener:noop,focus:noop,scrollIntoView:noop,replaceChildren:noop,showModal(){this.open=true},close(){this.open=false},querySelector:()=>null};
+ const globals={window:{addEventListener:(k,f)=>events[k]=f,scrollTo:noop},
+  location:{hash:'#play'},localStorage:{getItem:k=>dataStore.get(k),setItem:(k,v)=>dataStore.set(k,v)},
+  document:{getElementById:dom,querySelectorAll:()=>[],addEventListener:(k,f)=>events[k]=f,documentElement:{dataset:{league:'https://example.org'}}},
+  setInterval:noop,setTimeout:noop,clearTimeout:noop};
+ const start=Date.now(),lock=start+300000,end=start+900000;
+ const match={start,lock,end,prices:{SOL:60000000,BTC:50000000000,ETH:2000000000},votes:{}};
+ const payload={now:start,alias:'Pilot',round:{start,lock,end,carry:'0',pool:'8000000000',dev:'1500000000',reserve:'500000000',gross:'10000000000',events:[{id:'SOL',asset:'SOL',level:60000000}]},
+  arena:{me:null,account:null,board:[],online:1,people:0,distributed:'0',totalXP:0,feed:[],calls:[],daily:{},matches:{flash:{...match,xp:10},hourly:{...match,xp:25},weekly:{...match,xp:500}}},
+  proposals:[],history:[],balance:'0'};
+ const actions=[];
+ globals.fetch=async(_,options)=>{
+  const {action,key}=JSON.parse(options.body);
+  assert.equal(key,dataStore.get('oracle.league.device.v1'));
+  actions.push(action);
+  if(action.type==='pick'){
+   payload.arena.matches.flash.votes.SOL={side:action.side,yes:2,total:3};
+   payload.arena.me={...stats,alias:'Pilot',member:1,position:1,week_rank:1,active:true,id:1,entries:1};
+   payload.arena.board=[payload.arena.me];
+  }
+  return Response.json(payload);
+ };
+ for(const [k,v] of Object.entries(globals)){
+  const prev=globalThis[k];globalThis[k]=v;t.after(()=>globalThis[k]=prev);
+ }
+ await import('../arena/app.mjs');
+ const flush=()=>new Promise(r=>setImmediate(r));
+ const click=async(act,val='')=>{events.click({target:{closest:s=>s==='[data-do]'?{dataset:{do:act,val}}:null}});await flush()};
+ const page=()=>dom('screen').innerHTML;
+ const go=k=>{location.hash='#'+k;events.hashchange()};
+ await flush();
+ assert.match(page(),/Make a prediction/);
+ for(const [mode,xp] of [['weekly',500],['daily',100],['hourly',25],['flash',10]]){
+  await click('mode',mode);assert.ok(page().includes('+'+xp+' XP'));
+ }
+ assert.doesNotMatch(page(),/67%/);
+ await click('select','flash:'+start+':SOL:yes');assert.equal(dom('modal').open,true);
+ await click('seal','flash:'+start+':SOL:yes');
+ assert.equal(actions.filter(x=>x.type==='pick').length,1);
+ assert.match(page(),/Yes 67%/);
+ go('ranks');await click('period','week');assert.match(page(),/@Pilot/);
+ go('pool');assert.match(page(),/Estimated reward/);
+ go('community');assert.match(page(),/Submit & vote/);
+ go('me');assert.match(page(),/Early Predictor/);
+ assert.match(page(),/First 100/);
+});

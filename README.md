@@ -4,21 +4,28 @@ Oracle is a prediction journal with time capsules, Battles and Oracle ID. The Re
 
 **Pilot only.** Points and simulated SOL have no cash value. The server has no treasury signing key, withdrawal endpoint or transaction sender. No token or program is deployed.
 
-## Play the shared league
+## Prediction Arena · Season Zero
 
-Open [Oracle Rewards](https://shutdwn.github.io/oracle/rewards/index.html). Choose Yes or No, confirm your prediction and open **League** to see the weekly and all-time boards. **Players today** counts distinct profiles with sealed answers in the current round. Each correct answer earns 100 points. Scores are computed in Postgres. Players appear on the board before their first results arrive.
+[Play Oracle](https://shutdwn.github.io/oracle/) opens the shared arena. The earlier Rewards link goes to the same game. The original journal, Battles and Oracle ID live in [Classic](https://shutdwn.github.io/oracle/classic.html). Practice stays local and separate.
 
-- A new guest profile is saved on the first prediction, name change, proposal or vote. Open your @name and save your recovery code privately before clearing site data or changing devices. Anyone holding it can use your profile. Profiles cannot be merged.
-- Daily questions use SOL, BTC and ETH against USD. Answers close at 23:55 UTC. Each target is compared with the next 00:00 UTC opening price on Coinbase Exchange. Equal means No. A missing price delays settlement. The database retries every five minutes and processes missed days in order.
-- Sealed answers stay private from other players until settlement. The operator can read database records. The public ledger shows the last 30 settled days with aliases and answers. All-time scores persist across weekly resets.
-- The daily pool is a simulation. The shared league never connects a wallet, reads real fees or sends funds. Points carry no promise of a future allocation. Guest profiles do not establish unique human identity.
-- Select **Practice** to try fictional prices and example players. Practice, Classic and Battles remain separate and cannot add points to the shared leaderboard.
+| Mode | Duration | Entry window | XP per correct call |
+| --- | --- | --- | --- |
+| Flash | 15 minutes | First 10 minutes | 10 |
+| Hourly | 60 minutes | First 45 minutes | 25 |
+| Daily | 24 hours | First 18 hours | 100 |
+| Weekly | Monday through Sunday UTC | First five days | 500 |
+
+The opening price of the next Coinbase Exchange candle must exceed the target. Equality is No. The daily community question and its votes lock at 18:00 UTC. The database polls once a minute, requesting prices only at new boundaries or for missing data. Missing prices delay settlement. Each answer is final. Players see the vote split only after sealing their own choice. The operator can see stored entries. Results are public after settlement.
+
+Season Zero includes the initial pilot. Existing aliases, daily picks, recovery codes, points and allocations remain. Your profile shows rank, accuracy, streaks, achievements and up to 80 of your latest predictions. The first 100 badge uses the first submitted prediction per profile. A streak counts consecutive correct calls sorted by settlement time, mode and event. Weekly scores reset Monday UTC. A round finishing at midnight credits the previous day. The simulation divides the daily pool by earned XP across modes. The Rewards screen shows the last 30 settlements. Its JSON export gives daily totals and daily game choices. Details shows all modes.
+
+Keep your recovery code private. It controls your profile, including on a second device. Save it before clearing site data. Use the optional one-time Solana message link only for wallet ownership verification. A wallet can be attached to one profile and cannot sign you in or authorize payments. Public profiles show a verified indicator and omit the address. The network limits, one entry per question, expiring challenges and unique wallet links reduce abuse. They cannot enforce one person per account. The presence counter counts browsers seen in the last two minutes. Activity refreshes once a minute. Share images are rendered locally. X text and image attachment require the player's participation.
 
 ## Shared service
 
-The GitHub Pages build calls the Supabase function in [supabase/functions/oracle-league](supabase/functions/oracle-league). The browser generates a random 32-byte key, stores it locally and sends it over HTTPS to the function. The function hashes it and passes only the digest and allowed action fields to a service-only Postgres RPC. Never log request bodies. The same-origin browser storage is shared with other pages under this GitHub Pages host. Use a dedicated origin and stronger identity and anti-abuse controls before considering anything of value.
+The GitHub Pages build calls the Supabase function in [supabase/functions/oracle-league](supabase/functions/oracle-league). The browser generates a random 32-byte key, stores it locally and sends it over HTTPS to the function. The function hashes it and passes the digest and allowed action fields to a service-only Postgres RPC. For rate limiting, write requests also carry a server-derived network digest. Expired counters are removed by the scheduled job. Never log request bodies. The same-origin browser storage is shared with other pages under this GitHub Pages host. Use a dedicated origin and stronger identity and anti-abuse controls before considering anything of value.
 
-[The schema snapshot](supabase/schema.sql) documents the installed objects for a fresh Supabase database. The scheduled job runs in Postgres. The Edge Function uses runtime credentials, with guest authentication in the function itself. Keep server credentials out of the browser. Only the Pages origin is allowed by CORS. The included [rollback check](tests/shared-db.sql) exercises two guests and settlement against an isolated database with an open round. It rolls back sample data.
+[The schema snapshot](supabase/schema.sql) documents the installed objects for a fresh Supabase database. Apply [the arena extension](supabase/arena.sql) after the original schema on a fresh project. It replaces the scheduled job with oracle.arena_tick(). See [the arena checks](tests/arena-db.sql) for a transaction that rolls back sample records. The Edge Function uses runtime credentials, with guest authentication in the function itself. Keep server credentials out of the browser. Only the Pages origin is allowed by CORS. The included [rollback check](tests/shared-db.sql) exercises two guests and settlement against an isolated database with an open round. It rolls back sample data.
 
 The database intentionally has [no client RLS policies](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy) on the private tables. Only the backend has access. Review [unused index reports](https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index) after representative traffic.
 

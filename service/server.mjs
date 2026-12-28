@@ -8,7 +8,7 @@ import {decode58,feeReader,priceReader,scheduler} from './feeds.mjs';
 
 const token=()=>randomBytes(32).toString('hex');
 const hash=x=>createHash('sha256').update(x).digest('hex');
-const files=new Set(['index.html','rewards/index.html','rewards/theme.css','rewards/ui.mjs',
+const files=new Set(['classic.html','rewards/index.html','rewards/theme.css','rewards/ui.mjs',
   'rewards/core.mjs','rewards/demo.mjs']);
 const mime={html:'text/html',mjs:'text/javascript',css:'text/css'};
 export function verifyWallet(address,text,signature) {
@@ -68,7 +68,7 @@ export function createService(db,origin,now=Date.now) {
       const origin=site();
       const path=new URL(req.url,origin).pathname;
       if(!path.startsWith('/api/rewards/')) {
-        const name=path==='/'?'index.html':path==='/rewards/'?'rewards/index.html':path.slice(1);
+        const name=(path==='/'||path==='/index.html')?'classic.html':path==='/rewards/'?'rewards/index.html':path.slice(1);
         if(!files.has(name) || req.method!=='GET')return reply(404,{error:'Not found'});
         let source=await readFile(new URL('../'+name,import.meta.url),'utf8');
         if(name==='rewards/index.html')source=source.replace(/data-service="league" data-league="[^"]+"/,'data-service="server"');
