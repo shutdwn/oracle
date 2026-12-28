@@ -184,7 +184,6 @@ function play(){
    `<button data-do="mode" data-val="${k}" aria-pressed="${k===mode}" class="${k===mode?'active':''}">${k==='flash'?icon('flash'):''}${m.name}<small>${m.duration}</small></button>`).join('');
  const open=r&&r.lock>now();
  const results=r?'Results '+stamp(r.end)+' UTC':'Waiting for Coinbase';
- const quick=extras.map(([id,s,name])=>`<a href="#${id}">${icon(s)}${name}${icon('right')}</a>`).join('');
  return `<div class="line sectionTitle">
     <h2>Make a prediction</h2><span class="counter">${icon('clock')}<span id="countdown"></span></span>
    </div>
@@ -192,8 +191,11 @@ function play(){
     <small>${results}${r?'<i>·</i> Coinbase':''}</small>
    </div>`+
    (r?'<div class="markets">'+r.events.map(e=>predict(e,r)).join('')+'</div>':empty('The next round is opening. Waiting for verified prices.'))+
-   ((!open||r.events.every(e=>r.votes[e.id]))&&other&&other!==mode?'<p class="more">'+btn('mode','Play '+modes[other].name+' →',other,'soft')+'</p>':'')+
-   '<div class="below arenaLists"><div class="panel"><div class="line"><h3>'+icon('ranks')+'Season leaders</h3><a href="#ranks">Full ranking '+icon('right')+'</a></div>'+leaderRows(a.board.slice(0,5),false,true)+'</div>'+recent()+'</div>'+
+   ((!open||r.events.every(e=>r.votes[e.id]))&&other&&other!==mode?'<p class="more">'+btn('mode','Play '+modes[other].name+' →',other,'soft')+'</p>':'');
+}
+function afterRound(){
+ const quick=extras.map(([id,s,name])=>`<a href="#${id}">${icon(s)}${name}${icon('right')}</a>`).join('');
+ return '<div class="below arenaLists"><div class="panel"><div class="line"><h3>'+icon('ranks')+'Season leaders</h3><a href="#ranks">Full ranking '+icon('right')+'</a></div>'+leaderRows(a.board.slice(0,5),false,true)+'</div>'+recent()+'</div>'+
    '<div class="quick">'+quick+'</div>';
 }
 function leaderRows(rows,week=false,compact=false){
@@ -265,6 +267,8 @@ function render(){
     if(current)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');
   });
   $('screen').innerHTML=({play,ranks:leaders,pool,community,duels:()=>duelsPage(a,me,now(),room,tools),pass:()=>hub.pass(a,me,now()),token:hub.token,insights:()=>hub.intelligence(a),invite:()=>hub.invite(a,me),me:()=>profile(me,true),player:()=>profile(a.board.find(p=>p.id===focusId)||(a.focus?.id===focusId&&a.focus),me.id===focusId)})[screen]();
+  $('afterRound').hidden=screen!=='play';
+  $('afterRound').innerHTML=screen==='play'?afterRound():'';
   paintQuotes();tick();
 }
 function tick(){

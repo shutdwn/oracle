@@ -13,7 +13,7 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
 </script>
 <link rel="icon" href="./arena/mark.svg" type="image/svg+xml">
 <link rel="preload" href="./arena/dm-sans.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="./arena/style.css?v=orbit1">
+<link rel="stylesheet" href="./arena/style.css?v=orbit2">
 </head>
 <body>
 <header>
@@ -44,10 +44,10 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
       <div class="intro">
         <span class="season"><svg class="icon i-spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2Q13 11 22 12Q13 13 12 22Q11 13 2 12Q11 11 12 2Z"/></svg> Season Zero</span>
         <h1>Prediction Arena</h1>
-        <p>Predict price moves, earn XP and climb the ranks.</p>
+        <p>Predict price moves<span class="wideCopy">, earn XP and climb the ranks.</span><span class="narrowCopy">. Earn XP.</span></p>
         <div class="actions">
           <button class="primary" data-do="play">Play now <svg class="icon i-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></button>
-          <button class="quiet" data-do="help"><svg class="icon i-help" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9.3 9a2.8 2.8 0 1 1 4.4 2.2Q12 12.2 12 14m0 3v.1"/></svg> How to play</button>
+          <button class="quiet" data-do="help" aria-label="How to play"><svg class="icon i-help" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9.3 9a2.8 2.8 0 1 1 4.4 2.2Q12 12.2 12 14m0 3v.1"/></svg> How to play</button>
         </div>
       </div>
     </div>
@@ -61,6 +61,7 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
     <div class="loading" role="status">Opening the arena…</div>
     <div class="markets placeholders" aria-hidden="true"><div class="panel"><i class="skeleton"></i><i class="skeleton"></i><i class="skeleton"></i></div><div class="panel"><i class="skeleton"></i><i class="skeleton"></i><i class="skeleton"></i></div><div class="panel"><i class="skeleton"></i><i class="skeleton"></i><i class="skeleton"></i></div></div>
   </section>
+  <div id="afterRound" hidden></div>
   <footer>
     <div>Oracle <b>·</b> Free to play <b>·</b> Simulated SOL only</div>
     <div class="footlinks"><a href="./rewards/index.html?practice">Practice</a><a href="./classic.html">Journal &amp; Battles</a>
@@ -72,5 +73,5 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
   <div id="detail"></div><p id="problem" role="alert" hidden></p>
 </dialog>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="./arena/app.mjs?v=orbit1"></script>
+<script type="module" src="./arena/app.mjs?v=orbit2"></script>
 </body></html>
