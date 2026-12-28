@@ -21,6 +21,14 @@ Season Zero includes the initial pilot. Existing aliases, daily picks, recovery 
 
 Keep your recovery code private. It controls your profile, including on a second device. Save it before clearing site data. Use the optional one-time Solana message link only for wallet ownership verification. A wallet can be attached to one profile and cannot sign you in or authorize payments. Public profiles show a verified indicator and omit the address. The network limits, one entry per question, expiring challenges and unique wallet links reduce abuse. They cannot enforce one person per account. The presence counter counts browsers seen in the last two minutes. Activity refreshes once a minute. Share images are rendered locally. X text and image attachment require the player's participation.
 
+## World, esports and sports predictions
+
+[Global Events](https://shutdwn.github.io/oracle/#play/world) and [Esports & Sports](https://shutdwn.github.io/oracle/#play/sports) use the same profile and rating as crypto. Each correct event earns 50 XP. Event scoring updates wins, streaks and weekly rank on the UTC settlement date. These events do not increase RP, crypto quest counts, referral progress or test-pool shares. The public interface exposes aggregate totals and the viewer's answer. Vote splits remain hidden until entry or settlement.
+
+Apply [the event schema](supabase/events.sql) after season.sql. The separate half-hourly job oracle-event-board reads the official NHL score feed and NOAA planetary Kp data. To populate immediately after setup run `select oracle.event_tick();`. A schedule change voids a hockey question. NOAA requires eight distinct readings. An unavailable source delays settlement, and unanswered results expire as void after seven days. Run [the transactional checks](tests/events-db.sql) to test event access and XP.
+
+Curated events require organizer verification. After the review time, an operator with database owner access reads the event rule, verifies the organizer's published result, and runs `select oracle.resolve_fixture(item, verdict, note, proof);` using the event ID, 'yes' or 'no', a concise result and its HTTPS evidence URL. Use 'void' for cancellations or inconclusive results. There is no player-facing settlement action. A settlement is final. Add future fixtures with a unique slug, explicit UTC lock before the event and a review time after the expected result.
+
 ## Season Zero features
 
 - Daily quests award 25 XP for five submissions, 50 XP for a daily streak of three settled hits, 10 XP for voting, 75 XP across all available modes and 100 XP for finishing all four. Saturday and Sunday exclude Weekly. XP automatically unlocks 30 levels at 100 XP each. Each group of five adds an avatar, frame, banner, title and share-card palette.

@@ -1,4 +1,5 @@
 import {landscape} from './sky.mjs?v=wave2';
+import {channelLinks,eventBoard,eventDialog,eventHistory,refreshLocks} from './events.mjs?v=events1';
 import {icon,coin} from './art.mjs';
 import {watchQuotes,paintQuotes} from './ticker.mjs?v=wave1';
 import {buildHub,questRows,styleFor,styledFace,level} from './progress.mjs?v=orbit1';
@@ -29,6 +30,7 @@ let key,data,a,me,all,mode,screen='play',focusId,period='season',busy=false,offs
 const now=()=>Date.now()+offset;
 const tools={btn,title,label,line,empty,player,pill,meter};
 const hub=buildHub(tools);
+let category='crypto',eventFilter='all';
 let room,ref,selected,layout='focus';
 try{if(localStorage.getItem('oracle.arenaView')==='grid')layout='grid'}catch{}
 const referralKey='oracle.invite.v1';
@@ -218,6 +220,7 @@ function assetBar(r){
  }).join('')+'</div>';
 }
 function play(){
+ if(category!=='crypto')return eventBoard(a.fixtures,category,eventFilter,now(),btn);
  const r=all[mode];
  const other=Object.keys(modes).find(k=>all[k]?.lock>now()&&all[k].events.some(e=>!all[k].votes[e.id]));
  const switcher=Object.entries(modes).map(([k,m])=>
@@ -280,10 +283,10 @@ function profile(p,mine=false){
 }
 function statsFor(p){return {rate:p.played?Math.round(p.wins*100/p.played)+'%':'—'}}
 function historyList(){
-  return '<div class="panel history"><h3>Prediction history</h3>'+
+  return eventHistory(a.fixtures,btn)+'<div class="panel history"><h3>Crypto prediction history</h3>'+
     (a.calls.map((c,i)=>'<div class="row record"><div><b>'+c.asset+' · '+modes[c.mode].name+'</b><small>'+stamp(c.end)+' UTC</small></div>'+
     '<div>Above '+dollar(c.target)+' · '+(c.side==='yes'?'Yes':'No')+'<small>'+(c.close?'Finished at '+dollar(c.close)+(a.history?.[i]?.end===c.end?' · '+a.history[i].rp+' RP':''):'Awaiting result')+'</small></div>'+
-    (c.hit===null?pill('Pending'):c.hit?btn('share','+'+c.xp+' XP · Share',i,'soft'):pill('Miss','off'))+'</div>').join('')||empty('Seal your first prediction in the Arena.'))+'</div>';
+    (c.hit===null?pill('Pending'):c.hit?btn('share','+'+c.xp+' XP · Share',i,'soft'):pill('Miss','off'))+'</div>').join('')||empty('Your crypto picks will appear here.'))+'</div>';
 }
 function pool(){
   const r=data.round,budget=BigInt(r.pool)+BigInt(r.carry);
@@ -314,6 +317,7 @@ function render(){
   $('user').disabled=false;
   $('online').textContent=a.online+' online';
   $('hero').hidden=screen!=='play';
+  $('channels').innerHTML=channelLinks(category);
   $('summary').innerHTML=profileSummary();
   strip();
   document.documentElement.dataset.page=screen;
@@ -328,6 +332,10 @@ function render(){
   paintQuotes();tick();
 }
 function tick(){
+  if(screen==='play'&&category!=='crypto'){
+    if(refreshLocks(now()))render();
+    return;
+  }
   const c=$('countdown');if(!c||!data)return;
   const r=screen==='pool'?data.round:all[mode];
   if(!r){c.textContent='Updating prices';return}
@@ -337,6 +345,9 @@ function tick(){
 }
 function route(){
   const [hash,id]=location.hash.slice(1).split('/');
+  const selectedChannel=hash==='play'&&['world','sports'].includes(id)?id:'crypto';
+  if(category!==selectedChannel)eventFilter='all';
+  category=selectedChannel;
   room=hash==='duels'&&/^[0-9a-f-]{36}$/.test(id)?id:undefined;
   try{
     if(hash==='invite'&&/^[1-9][0-9]{0,13}$/.test(id))localStorage.setItem(referralKey,id);
@@ -358,10 +369,10 @@ function settings(){
     '<hr><a href="#me">Full profile &amp; prediction history →</a>');
 }
 function help(){
-  show('How to play','<img class="helpArt" width="460" height="128" src="./arena/night.jpg" alt=""><h3>1. Choose a round</h3><p>Choose a coin or use the grid button to compare all predictions. Pick Yes if you think the next Coinbase opening price will be above the target. A tie counts as No. Times use UTC.</p>'+
+  show('How to play','<img class="helpArt" width="460" height="128" src="./arena/night.jpg" alt=""><h3>Global Events &amp; Esports</h3><p>Choose a category and open Rules &amp; source to see what counts. Each correct event prediction adds 50 XP to your rank. These events are separate from crypto quests and pool shares. A void event has no effect on your score.</p><h3>1. Choose a crypto round</h3><p>Choose a coin or use the grid button to compare all predictions. Pick Yes if you think the next Coinbase opening price will be above the target. A tie counts as No. Times use UTC.</p>'+
    Object.values(modes).map(m=>line(m.name+' · '+m.duration+'<small>Locks after '+m.locks+'</small>',m.xp+' XP')).join('')+
    '<h3>2. Seal your choice</h3><p>One answer per question. You can see the vote split after sealing. Your answer becomes public under your alias after settlement.</p>'+
-   '<h3>3. Earn XP</h3><p>A correct call adds XP to your Season Zero rank. Sealed calls settle automatically, with a delay if prices are unavailable. Streaks count consecutive correct answers in settlement order.</p>'+
+   '<h3>3. Earn XP</h3><p>A correct call adds XP to your Season Zero rank. Crypto calls settle automatically, with a delay if prices are unavailable. Streaks count consecutive correct answers in settlement order.</p>'+
    '<p>Earn 10 Reward Points per correct pick on the first three calls in each mode per settlement day, plus the community question. Your pool share equals your RP divided by total RP. Extra predictions, quests and referrals earn XP only. Unallocated amounts roll over. No real SOL is transferred.</p>'+
    '<a href="./rewards/index.html?practice">Try local practice →</a>');
 }
@@ -416,7 +427,29 @@ async function act(t,v){
  case 'help':help();break;
  case 'retry':accept(await request());break;
  case 'account':settings();break;
+ case 'eventFilter':eventFilter=v;render();break;
+ case 'chooseEvent':
+ case 'eventInfo':
+ case 'sealEvent':{
+   const [id,side,deadline]=v.split(':');
+   const item=a.fixtures?.find(e=>e.id===id);
+   check(item,'Refresh to see the latest events.');
+   if(t!=='eventInfo'){
+     check(!item.side&&!item.outcome&&item.lock>now(),'Entries closed or already sealed.');
+     check(side==='yes'||side==='no','Invalid choice');
+   }
+   if(t==='sealEvent'){
+     check(+deadline===item.lock,'The schedule changed. Please refresh.');
+     await update({type:'pick',mode:'event',id,round:item.lock,side},'Prediction saved. Find it in My picks.');
+   }else show(side?'Seal prediction?':'Event details',eventDialog(item,now(),side,btn));
+   break;
+ }
  case 'play':{
+   if(data&&category!=='crypto'){
+     eventFilter='all';render();
+     $('screen').scrollIntoView({block:'start',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+     $('screen').focus({preventScroll:true});break;
+   }
    if(!data){$('screen').scrollIntoView({block:'start'});break}
    const available=Object.keys(modes).find(k=>all[k]?.lock>now()&&all[k].events.some(e=>!all[k].votes[e.id]));
    if(available&&(!all[mode]||now()>=all[mode].lock||all[mode].events.every(e=>all[mode].votes[e.id]))){mode=available;render()}
@@ -487,7 +520,9 @@ document.addEventListener('click',e=>{
 });
 $('modal').addEventListener('cancel',()=>{$('detail').replaceChildren();card=null});
 window.addEventListener('hashchange',()=>{
- close();route();window.scrollTo(0,0);
+ const oldScreen=screen,oldCategory=category;
+ close();route();
+ if(oldScreen!=='play'||screen!=='play'||oldCategory===category)window.scrollTo(0,0);
  if(focusId||room||Date.now()>nextRefresh-40000)nextRefresh=0;
 });
 window.addEventListener('storage',e=>{if(!e.key||e.key===slot)location.reload()});

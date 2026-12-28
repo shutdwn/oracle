@@ -50,7 +50,11 @@ test('arena renders all modes, seals exactly one forecast and shows the private 
   assert.equal(key,dataStore.get('oracle.league.device.v1'));
   actions.push(action);
   if(action.type==='pick'){
-   payload.arena.matches.flash.votes.SOL={side:action.side,yes:2,total:3};
+   if(action.mode==='event'){
+     const item=payload.arena.fixtures.find(e=>e.id===action.id);
+     assert.equal(action.round,item.lock);
+     Object.assign(item,{side:action.side,at:start,total:4,yes:3});
+   }else payload.arena.matches.flash.votes.SOL={side:action.side,yes:2,total:3};
    payload.arena.me={...stats,alias:'Pilot',member:1,position:1,week_rank:1,active:true,id:1,entries:1};
    payload.arena.board=[payload.arena.me];
   }
@@ -85,6 +89,20 @@ test('arena renders all modes, seals exactly one forecast and shows the private 
  await click('seal','flash:'+start+':SOL:yes');
  assert.equal(actions.filter(x=>x.type==='pick').length,1);
  assert.match(page(),/Yes 67%/);
+ const fixture={id:'awards',category:'world',kind:'cinema',series:'Show',question:'Will this film win?',rule:'A shared win counts.',source:'https://example.org',publisher:'Host',xp:50,total:3,yes:null,side:null,lock,review:end};
+ payload.arena.fixtures=[fixture,{...fixture,id:'iem',category:'sports',kind:'esports',question:'Overtime?'},{...fixture,id:'nhl',category:'sports',kind:'nhl',question:'Team wins?'}];
+ await click('retry');go('play/world');assert.match(page(),/Will this film win/);
+ assert.doesNotMatch(page(),/Will SOL|Overtime|Yes \d+%/);
+ await click('eventInfo','awards');assert.match(dom('detail').innerHTML,/shared win counts/);
+ await click('chooseEvent','awards:yes');assert.match(dom('detail').innerHTML,/Seal Yes/);
+ assert.equal(actions.filter(x=>x.mode==='event').length,0);
+ await click('sealEvent','awards:yes:'+lock);
+ assert.equal(actions.filter(x=>x.mode==='event').length,1);
+ assert.match(page(),/Yes 75%/);
+ go('play/sports');assert.match(page(),/Overtime/);assert.match(page(),/Team wins/);
+ await click('eventFilter','esports');assert.doesNotMatch(page(),/Team wins/);
+ await click('eventFilter','sport');assert.doesNotMatch(page(),/Overtime/);
+ go('me');assert.match(page(),/Event predictions/);assert.match(page(),/Will this film win/);
  go('ranks');await click('period','week');assert.match(page(),/@Pilot/);
  go('pool');assert.match(page(),/Estimated reward/);
  go('community');assert.match(page(),/Submit & vote/);
@@ -143,4 +161,19 @@ test('private duels reveal results after settlement only',()=>{
  assert.doesNotMatch(view({...room,joined:true}),/Opponent ·/);
  const result=view({...room,joined:true,answer:'yyy',a:0,b:3});
  assert.match(result,/Victory/);assert.match(result,/Opponent ·/);
+});
+
+import {eventBoard,eventDialog,eventHistory,channelLinks} from '../arena/events.mjs';
+test('events respect the lock, privacy, sources, scoring, and a void result',()=>{
+ const btn=(act,name,val)=>'<button>'+name+'</button>';
+ const e={id:'show',category:'world',kind:'cinema',series:'Awards',question:'<bad>',rule:'<i>rule</i>',publisher:'Awards',source:'javascript:fake()',lock:2000,review:3000,total:2,yes:null,xp:50};
+ const show=(now,extra={},filter='all')=>eventBoard([{...e,...extra}],'world',filter,now,btn);
+ assert.match(channelLinks('sports'),/#play\/sports" aria-current/);
+ assert.match(show(1000),/choices/);assert.doesNotMatch(show(1000),/<bad>|Yes 0%/);
+ assert.doesNotMatch(show(2000),/choices/);
+ assert.match(show(2000),/Entries closed/);
+ assert.doesNotMatch(eventDialog(e,1000,null,btn),/javascript:|<i>rule/);
+ assert.match(show(3000,{outcome:'void',side:'yes'},'results'),/No score/);
+ assert.match(show(3000,{outcome:'yes',side:'no'},'mine'),/Miss/);
+ assert.match(eventHistory([{...e,side:'yes',outcome:'yes',at:1000}],btn),/\+50 XP/);
 });

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f9daff">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="Play Oracle's free prediction arena. Forecast SOL, BTC and ETH, collect XP and compete in Season Zero. Simulated rewards only.">
+<meta name="description" content="Play Oracle's free prediction arena. Predict crypto prices, global events, esports and sports. Collect XP and compete in Season Zero. Simulated rewards only.">
 <script>try{if(localStorage.getItem('oracle.theme')==='dark')document.documentElement.dataset.theme='dark'}catch{}</script>
 <title>Oracle · Prediction Arena</title>
 <script>
@@ -14,7 +14,7 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
 <link rel="icon" href="./arena/mark.svg" type="image/svg+xml">
 <link rel="preload" href="./arena/dm-sans.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="./arena/instrument-italic.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="./arena/style.css?v=wave2">
+<link rel="stylesheet" href="./arena/style.css?v=events1">
 </head>
 <body>
 <header>
@@ -44,12 +44,13 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
     <div class="intro">
       <div class="season"><span>Season Zero</span><span id="online"></span></div>
       <h1>Predict the <em>next move.</em></h1>
-      <p>Forecast SOL, BTC and ETH prices. Earn XP and climb the ranks.</p>
+      <p>Predict crypto, world events and sports. Earn XP and climb the ranks.</p>
       <div class="actions">
         <button class="primary" data-do="play">Play now <svg class="icon i-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></button>
         <button class="quiet" data-do="help">How to play</button>
       </div>
     </div>
+    <div id="channels" role="group" aria-label="Prediction categories"></div>
   </section>
   <div id="error" role="alert" hidden></div>
   <section id="screen" tabindex="-1">
@@ -72,5 +73,5 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
   <div id="detail"></div><p id="problem" role="alert" hidden></p>
 </dialog>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="./arena/app.mjs?v=wave2"></script>
+<script type="module" src="./arena/app.mjs?v=events1"></script>
 </body></html>
