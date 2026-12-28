@@ -1,5 +1,6 @@
+import {landscape} from './sky.mjs';
 import {icon,coin} from './art.mjs';
-import {watchQuotes,paintQuotes} from './ticker.mjs?v=orbit1';
+import {watchQuotes,paintQuotes} from './ticker.mjs?v=wave1';
 import {buildHub,questRows,styleFor,styledFace,level} from './progress.mjs?v=orbit1';
 import {duelsPage,duelForm} from './duels.mjs?v=orbit1';
 import {observe,inbox} from './alerts.mjs';
@@ -28,7 +29,8 @@ let key,data,a,me,all,mode,screen='play',focusId,period='season',busy=false,offs
 const now=()=>Date.now()+offset;
 const tools={btn,title,label,line,empty,player,pill,meter};
 const hub=buildHub(tools);
-let room,ref;
+let room,ref,selected,layout='focus';
+try{if(localStorage.getItem('oracle.arenaView')==='grid')layout='grid'}catch{}
 const referralKey='oracle.invite.v1';
 function theme(){
  const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
@@ -50,6 +52,7 @@ function more(){
    `<a href="${id.startsWith('.')?id:'#'+id}"><span>${icon(key)}</span>${name}${icon('right')}</a>`).join('')+'</div>');
 }
 function strip(){
+ $('statsBar').hidden=screen!=='play';
  $('shortcuts').hidden=screen!=='play';
  const q=questRows(a,now());
  $('shortcuts').innerHTML=`<a href="#pass">${icon('pass')}Season Pass <b>Lv. ${level(me.points)}</b></a>
@@ -148,7 +151,7 @@ function profileSummary(){
    ${icon('pool')}<span>Test pool</span><b>${amount} SOL</b>${icon('right')}
  </a>`;
 }
-function predict(e,r){
+function predict(e,r,focused=false){
  const vote=r.votes[e.id],pct=vote?Math.round(100*vote.yes/vote.total):0;
  const locked=now()>=r.lock;
  const act=answer=>btn('select',answer==='yes'?icon('up')+'Yes':icon('fall')+'No',[mode,r.start,e.id,answer].join(':'),answer);
@@ -157,12 +160,28 @@ function predict(e,r){
    <div class="line"><b>${icon('check')} Sealed · ${vote.side==='yes'?'Yes':'No'}</b><small>${vote.total} ${vote.total===1?'vote':'votes'}</small></div>
    ${meter(pct)}<div class="line"><small>Yes ${pct}%</small><small>No ${100-pct}%</small></div>
  </div>`:'';
+ const actions=sealed||(locked?'<div class="locked">'+icon('clock')+' Entries closed</div>':'<div class="actions choices">'+act('yes')+act('no')+'</div>');
+ if(focused){
+   return `<div class="instrument">
+     <div class="trace">
+       <div class="line pair"><h3>${titles[e.asset]} <span>/ USD</span></h3><small>Last hour · Coinbase</small></div>
+       <div class="expanded" data-quote="${e.asset}" data-target="${e.level}" data-choice="${vote?.side||''}"></div>
+     </div>
+     <article class="ticket" aria-label="${titles[e.asset]} prediction">
+       <div class="line"><h2>Make a prediction</h2>${timer()}</div>
+       <h3 class="question">${question}</h3>
+       <p class="hint">${e.shift?'Community target':'Opening price'} · Ties count as No</p>
+       ${actions}
+       <div class="line resolution"><small>Result · ${stamp(r.end)} UTC</small>${awards(e,r)}</div>
+     </article>
+   </div>`;
+ }
  return `<article class="panel market" aria-label="${titles[e.asset]}${e.shift?' community target':''}">
    <div class="marketHead"><div class="person">${coin(e.asset)}<div><h3>${titles[e.asset]}</h3><small>${e.asset} / USD</small></div></div>${awards(e,r)}</div>
    <div class="chart" data-quote="${e.asset}" data-target="${e.level}" data-choice="${vote?.side||''}"></div>
    <div class="decision"><h3 class="question">${question}</h3>
     <p class="hint">${e.shift?'Community target':'Opening price'} · Ties count as No</p></div>
-   ${sealed||(locked?'<div class="locked">'+icon('clock')+' Entries closed</div>':'<div class="actions choices">'+act('yes')+act('no')+'</div>')}
+   ${actions}
  </article>`;
 }
 function activity(x){
@@ -177,21 +196,48 @@ function recent(limit=6){
    (a.feed.slice(0,limit).map(x=>'<div class="row feed">'+player(x)+'<span>'+activity(x)+'</span><small>'+stamp(x.time,true)+'</small></div>').join('')||empty('Activity appears when a player joins.'))+
    (a.feed.length>limit?btn('feed','View all activity '+icon('right'),'','link'):'')+'</div>';
 }
+const timer=()=>'<span class="counter">'+icon('clock')+'<span id="countdown"></span></span>';
+function switchView(){
+ const list=layout==='grid';
+ const label=list?'Show large chart':'Compare all predictions';
+ const glyph=list?icon('arena'):'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>';
+ return `<button class="viewSwitch" aria-label="${label}" title="${label}" data-do="layout">${glyph}<span>${list?'Chart':'Grid'}</span></button>`;
+}
+function chooseEvent(r){
+ const event=r.events.find(e=>e.id===selected)||r.events.find(e=>!r.votes[e.id])||r.events[0];
+ selected=event.id;
+ return event;
+}
+function assetBar(r){
+ return '<div class="assets" role="group" aria-label="Choose a prediction">'+r.events.map(e=>{
+   const bonus=e.id==='community';
+   const name=bonus?'Bonus':e.asset;
+   const sealed=!!r.votes[e.id];
+   return `<button data-do="instrument" data-val="${e.id}" aria-label="${name}${sealed?' sealed':''}" aria-pressed="${e.id===selected}">
+    ${bonus?icon('spark'):coin(e.asset)}${name}${sealed?'<span class="sealed">'+icon('check')+'</span>':''}</button>`;
+ }).join('')+'</div>';
+}
 function play(){
  const r=all[mode];
  const other=Object.keys(modes).find(k=>all[k]?.lock>now()&&all[k].events.some(e=>!all[k].votes[e.id]));
  const switcher=Object.entries(modes).map(([k,m])=>
    `<button data-do="mode" data-val="${k}" aria-pressed="${k===mode}" class="${k===mode?'active':''}">${k==='flash'?icon('flash'):''}${m.name}<small>${m.duration}</small></button>`).join('');
  const open=r&&r.lock>now();
- const results=r?'Results '+stamp(r.end)+' UTC':'Waiting for Coinbase';
- return `<div class="line sectionTitle">
-    <h2>Make a prediction</h2><span class="counter">${icon('clock')}<span id="countdown"></span></span>
-   </div>
-   <div class="line selectMode"><div class="switcher" role="group" aria-label="Round duration">${switcher}</div>
-    <small>${results}${r?'<i>·</i> Coinbase':''}</small>
-   </div>`+
-   (r?'<div class="markets">'+r.events.map(e=>predict(e,r)).join('')+'</div>':empty('The next round is opening. Waiting for verified prices.'))+
-   ((!open||r.events.every(e=>r.votes[e.id]))&&other&&other!==mode?'<p class="more">'+btn('mode','Play '+modes[other].name+' →',other,'soft')+'</p>':'');
+ const picker=`<div class="switcher" role="group" aria-label="Round duration">${switcher}</div>`;
+ const event=r?.events.length?chooseEvent(r):null;
+ const focus=layout==='focus';
+ const left=focus&&event?assetBar(r):'<h2>Make a prediction</h2>';
+ const controls=`<div class="marketTools">${left}${picker}${switchView()}</div>`;
+ const more=(!open||r.events.every(e=>r.votes[e.id]))&&other&&other!==mode?
+   '<p class="more">'+btn('mode','Play '+modes[other].name+' →',other,'soft')+'</p>':'';
+ if(!event)return '<div class="desk panel">'+controls+empty('Waiting for updated Coinbase prices.')+'</div>';
+ if(focus)return '<div class="desk panel">'+controls+predict(event,r,true)+'</div>'+more;
+ return `<div class="comparison">
+    <div class="desk panel">${controls}
+      <div class="gridMeta line">${timer()}<small>Results ${stamp(r.end)} UTC · Coinbase</small></div>
+    </div>
+    <div class="markets">${r.events.map(e=>predict(e,r)).join('')}</div>
+  </div>${more}`;
 }
 function afterRound(){
  const leaders=a.board.slice(0,5);
@@ -299,6 +345,7 @@ function route(){
   screen=hash==='invite'&&id?'play':['play','ranks','pool','community','me','player','duels','pass','token','invite','insights'].includes(hash)?hash:'play';
   focusId=screen==='player'&&/^[0-9]{1,14}$/.test(id)?Number(id):undefined;
   $('hero').hidden=screen!=='play';
+  document.documentElement.dataset.page=screen;
   if(data)render();
 }
 function settings(){
@@ -311,7 +358,7 @@ function settings(){
     '<hr><a href="#me">Full profile &amp; prediction history →</a>');
 }
 function help(){
-  show('How to play','<h3>1. Choose a round</h3><p>Pick Yes if you think the next Coinbase opening price will be above the target. A tie counts as No. Times use UTC.</p>'+
+  show('How to play','<img class="helpArt" width="460" height="128" src="./arena/night.jpg" alt=""><h3>1. Choose a round</h3><p>Choose a coin or use the grid button to compare all predictions. Pick Yes if you think the next Coinbase opening price will be above the target. A tie counts as No. Times use UTC.</p>'+
    Object.values(modes).map(m=>line(m.name+' · '+m.duration+'<small>Locks after '+m.locks+'</small>',m.xp+' XP')).join('')+
    '<h3>2. Seal your choice</h3><p>One answer per question. You can see the vote split after sealing. Your answer becomes public under your alias after settlement.</p>'+
    '<h3>3. Earn XP</h3><p>A correct call adds XP to your Season Zero rank. Sealed calls settle automatically, with a delay if prices are unavailable. Streaks count consecutive correct answers in settlement order.</p>'+
@@ -370,10 +417,17 @@ async function act(t,v){
  case 'retry':accept(await request());break;
  case 'account':settings();break;
  case 'play':{
+   if(!data){$('screen').scrollIntoView({block:'start'});break}
    const available=Object.keys(modes).find(k=>all[k]?.lock>now()&&all[k].events.some(e=>!all[k].votes[e.id]));
    if(available&&(!all[mode]||now()>=all[mode].lock||all[mode].events.every(e=>all[mode].votes[e.id]))){mode=available;render()}
-   $('screen').scrollIntoView({block:'start'});$('screen').focus({preventScroll:true});break;
+   $('screen').scrollIntoView({block:'start',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});$('screen').focus({preventScroll:true});break;
  }
+ case 'layout':{
+   layout=layout==='grid'?'focus':'grid';
+   try{localStorage.setItem('oracle.arenaView',layout)}catch{}
+   render();break;
+ }
+ case 'instrument':selected=v;render();break;
  case 'mode':mode=v;render();if(!all[v]||now()>=all[v].end)accept(await request());break;
  case 'period':period=v;render();break;
  case 'select':{
@@ -423,9 +477,10 @@ async function run(fn){
 }
 document.addEventListener('click',e=>{
  const button=e.target.closest('[data-do]');
+ if(e.target.closest('a.logo')&&screen==='play')window.scrollTo(0,0);
  if(button){
    const {do:action,val=''}=button.dataset;
-   if(busy&&['more','theme','alerts','help','close','account','feed'].includes(action))act(action,val).catch(issue);
+   if(busy&&(['more','theme','alerts','help','close','account','feed','play'].includes(action)||data&&['instrument','layout'].includes(action)))act(action,val).catch(issue);
    else run(()=>act(action,val));
  }
  if(e.target.closest('a[href^="#"]')&&$('modal').open)close();
@@ -445,6 +500,7 @@ async function refresh(){
  if(asset&&$('asset')){$('asset').value=asset;$('shift').value=shift}
  if(!all.flash||!all.hourly||!all.weekly||all.flash.end<=now()||data.round.end<=now())nextRefresh=Date.now()+15000;
 }
+landscape($('sky'));
 watchQuotes(()=>({prices:a?.prices,now:now()}));
 route();run(refresh);
 setInterval(()=>{

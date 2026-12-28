@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" data-league="https://qmmamvfapvcureqbzdlm.supabase.co/functions/v1/oracle-league">
+<html lang="en" data-page="play" data-league="https://qmmamvfapvcureqbzdlm.supabase.co/functions/v1/oracle-league">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f7f8fc">
+<meta name="theme-color" content="#f9daff">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Play Oracle's free prediction arena. Forecast SOL, BTC and ETH, collect XP and compete in Season Zero. Simulated rewards only.">
 <script>try{if(localStorage.getItem('oracle.theme')==='dark')document.documentElement.dataset.theme='dark'}catch{}</script>
@@ -13,7 +13,8 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
 </script>
 <link rel="icon" href="./arena/mark.svg" type="image/svg+xml">
 <link rel="preload" href="./arena/dm-sans.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="./arena/style.css?v=orbit3">
+<link rel="preload" href="./arena/instrument-italic.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="./arena/style.css?v=wave1">
 </head>
 <body>
 <header>
@@ -28,7 +29,7 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
       <button class="navMore" data-do="more" aria-haspopup="dialog"><svg class="icon i-more" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h.1M12 12h.1M20 12h.1"/></svg>More<svg class="icon i-down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     </nav>
     <div class="account">
-      <span id="online"></span>
+      
       <button id="theme" class="ico" data-do="theme" aria-label="Switch theme" title="Switch theme"><svg class="icon i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14a9 9 0 0 1-11-11 9.1 9.1 0 1 0 11 11Z"/></svg><svg class="icon i-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.6 1.6M18.4 18.4 20 20M4 20l1.6-1.6M18.4 5.6 20 4"/></svg></button>
       <button class="ico" id="bell" data-do="alerts" aria-label="Notifications" title="Notifications"><svg class="icon i-bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 10a6.5 6.5 0 1 1 13 0c0 5 2 5 2 7h-17c0-2 2-2 2-7ZM10 20q2 2 4 0"/></svg><b id="unread" hidden></b></button>
       <button id="user" data-do="account" aria-haspopup="dialog" disabled>Profile</button>
@@ -38,22 +39,16 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
 <main class="wrap">
   <noscript>Enable JavaScript to play Oracle.</noscript>
   <div id="inviteMsg" hidden></div>
-  <section id="hero">
-    <div class="banner">
-      <img src="./arena/night.jpg" alt="" width="1774" height="887" fetchpriority="high">
-      <div class="intro">
-        <span class="season"><svg class="icon i-spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2Q13 11 22 12Q13 13 12 22Q11 13 2 12Q11 11 12 2Z"/></svg> Season Zero</span>
-        <h1>Prediction Arena</h1>
-        <p>Predict price moves<span class="wideCopy">, earn XP and climb the ranks.</span><span class="narrowCopy">. Earn XP.</span></p>
-        <div class="actions">
-          <button class="primary" data-do="play">Play now <svg class="icon i-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></button>
-          <button class="quiet" data-do="help" aria-label="How to play"><svg class="icon i-help" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9.3 9a2.8 2.8 0 1 1 4.4 2.2Q12 12.2 12 14m0 3v.1"/></svg> How to play</button>
-        </div>
+  <section id="hero" aria-label="Prediction Arena">
+    <div class="horizon" aria-hidden="true"><canvas id="sky"></canvas></div>
+    <div class="intro">
+      <div class="season"><span>Season Zero</span><span id="online"></span></div>
+      <h1>Predict the <em>next move.</em></h1>
+      <p>Forecast SOL, BTC and ETH prices. Earn XP and climb the ranks.</p>
+      <div class="actions">
+        <button class="primary" data-do="play">Play now <svg class="icon i-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></button>
+        <button class="quiet" data-do="help">How to play</button>
       </div>
-    </div>
-    <div class="panel summary">
-      <div id="summary" aria-live="off"><span class="skeleton"></span><span class="skeleton"></span></div>
-      <div id="shortcuts" hidden></div>
     </div>
   </section>
   <div id="error" role="alert" hidden></div>
@@ -61,6 +56,10 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
     <div class="loading" role="status">Opening the arena…</div>
     <div class="markets placeholders" aria-hidden="true"><div class="panel"><i class="skeleton"></i><i class="skeleton"></i><i class="skeleton"></i></div><div class="panel"><i class="skeleton"></i><i class="skeleton"></i><i class="skeleton"></i></div><div class="panel"><i class="skeleton"></i><i class="skeleton"></i><i class="skeleton"></i></div></div>
   </section>
+  <div class="panel summary" id="statsBar" hidden>
+      <div id="summary" aria-live="off"><span class="skeleton"></span><span class="skeleton"></span></div>
+      <div id="shortcuts" hidden></div>
+    </div>
   <div id="afterRound" hidden></div>
   <footer>
     <div>Oracle <b>·</b> Free to play <b>·</b> Simulated SOL only</div>
@@ -73,5 +72,5 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
   <div id="detail"></div><p id="problem" role="alert" hidden></p>
 </dialog>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="./arena/app.mjs?v=orbit3"></script>
+<script type="module" src="./arena/app.mjs?v=wave1"></script>
 </body></html>

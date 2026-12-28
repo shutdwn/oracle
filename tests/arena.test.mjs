@@ -66,6 +66,17 @@ test('arena renders all modes, seals exactly one forecast and shows the private 
  const go=k=>{location.hash='#'+k;events.hashchange()};
  await flush();
  assert.match(page(),/Make a prediction/);
+ assert.match(page(),/class="instrument"/);
+ await click('instrument','BTC');
+ assert.match(page(),/data-quote="BTC"/);
+ assert.match(page(),/Will BTC finish/);
+ assert.doesNotMatch(page(),/Will SOL finish/);
+ await click('layout');
+ assert.equal((page().match(/class="panel market"/g)||[]).length,3);
+ assert.equal(dataStore.get('oracle.arenaView'),'grid');
+ await click('layout');
+ assert.match(page(),/data-quote="BTC"/);
+ await click('instrument','SOL');
  for(const [mode,xp] of [['weekly',500],['daily',100],['hourly',25],['flash',10]]){
   await click('mode',mode);assert.ok(page().includes('+'+xp+' XP'));
  }
@@ -95,7 +106,7 @@ test('arena renders all modes, seals exactly one forecast and shows the private 
 });
 
 import {level,styleFor,questRows} from '../arena/progress.mjs';
-import {quote,spark} from '../arena/ticker.mjs';
+import {quote,spark,curve} from '../arena/ticker.mjs';
 import {duelsPage} from '../arena/duels.mjs';
 test('quest progression respects the weekly entry window and pass cap',()=>{
  const t=Date.UTC(2026,11,26);
@@ -111,6 +122,18 @@ test('indicative price shows a tie on No, hides stale trends, and never makes up
  assert.match(quote('SOL',prices,100,{side:'yes'},t),/Currently behind/);
  assert.doesNotMatch(quote('SOL',prices,100,{side:'yes'},t+240000),/Currently/);
  assert.match(quote('ETH',null,100,null,t),/Waiting/);
+});
+test('large chart uses timed samples, stays finite on flat or sparse series and distinguishes the target',()=>{
+ const t=Date.UTC(2026,1,7,12,0);
+ const data=[[t,99000000],[t+60000,101000000],[t+300000,102000000]];
+ const plot=curve(data,100000000);
+ assert.match(plot,/12:01\|\$101\.00/);
+ assert.match(plot,/stroke-dasharray="5 5"/);
+ assert.doesNotMatch(curve(data,200000000),/stroke-dasharray="5 5"/);
+ assert.doesNotMatch(curve([[t,200],[t,200]],200),/Infinity|NaN/);
+ assert.match(curve(data.slice(0,1),100000000),/Waiting/);
+ assert.match(quote('SOL',{series:data},100000000,null,t+300000,true),/\$102.00/);
+ assert.match(quote('SOL',null,100000000,null,t,true),/Waiting/);
 });
 test('private duels reveal results after settlement only',()=>{
  const tools={title:()=>'',empty:()=>'',player:()=>'',btn:key=>key,pill:s=>s};

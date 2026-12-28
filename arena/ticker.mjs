@@ -16,37 +16,106 @@ export function spark(data){
    <circle cx="156" cy="${y(data.at(-1))}" r="3.3" fill="currentColor"/>
  </svg>`;
 }
-export function quote(asset,tape,goal,vote,now){
+export function quote(asset,tape,goal,vote,now,expanded=false){
  const history=tape?.series||[],latest=live.get(asset);
  const fresh=latest&&Math.abs(latest.at-now)<35000;
  const price=fresh?latest.price:history.at(-1)?.[1],at=fresh?latest.at:history.at(-1)?.[0];
- if(!price||!at)return '<small>Waiting for market data</small>';
+ if(!price||!at)return '<small class="waiting">Waiting for market data</small>';
  const stale=now-at>180000;
- const points=history.filter(p=>p[0]>=now-3660000).map(p=>p[1]);
- if(fresh)points.push(price);
+ const series=history.filter(p=>p[0]>=now-3600000&&p[0]<at);
+ series.push([at,price]);
+ const points=series.map(p=>p[1]);
  const change=(price/goal-1)*100;
  const good=vote&&!stale&&((price>goal)===(vote.side==='yes'));
  const trend=vote&&!stale?`<small class="trend ${good?'gain':'loss'}">${good?'Currently ahead':'Currently behind'} · provisional</small>`:'';
  const when=new Date(at).toISOString().slice(11,16);
  const state=fresh?'Live':stale?'Last quote':'Snapshot';
  const tone=change>=0?'gain':'loss';
+ if(expanded){
+   return `<div class="quoteTop">
+     <div class="spot"><strong>${usd(price)}</strong>
+       <small class="${tone}">${change>0?'+':''}${change.toFixed(2)}% <span>vs target</span></small>
+     </div>
+     <small class="source ${fresh?'online':''}">${state} · ${when} UTC</small>
+   </div>
+   ${curve(series,goal)}${trend}`;
+ }
  return `<div class="quotes">
    <div><small class="source ${fresh?'online':''}">${state} · ${when} UTC</small>
    <strong>${usd(price)}</strong><small class="${tone}">${change>0?'+':''}${change.toFixed(2)}% <span>vs target</span></small></div>
    <div class="plot ${tone}" title="Last hour · Coinbase USD">${spark(points)}</div>
  </div>${trend}`;
 }
+const shortTime=ms=>new Date(ms).toISOString().slice(11,16);
+export function curve(series,goal){
+ if(series.length<2)return '<div class="graph emptyPlot">Waiting for the next price update</div>';
+ const prices=series.map(s=>s[1]),top=Math.max(...prices),low=Math.min(...prices);
+ const span=Math.max(top-low,top*.00005);
+ const showTarget=goal>=low-.25*span&&goal<=top+.25*span;
+ const start=series[0][0],end=series.at(-1)[0],range=Math.max(1,end-start);
+ const bottom=showTarget?Math.min(low,goal):low,high=showTarget?Math.max(top,goal):top;
+ const y=p=>high===bottom?72:130-116*(p-bottom)/(high-bottom);
+ const coords=series.map(([t,p])=>[4+512*(t-start)/range,y(p)]);
+ const path=coords.map(([x,v],i)=>(i?'L':'M')+x.toFixed(2)+' '+v.toFixed(2)).join('');
+ const last=coords.at(-1)[1];
+ const points=coords.map(([x,v],i)=>[x.toFixed(1),v.toFixed(1),shortTime(series[i][0]),usd(prices[i])].join('|')).join(';');
+ return `<div class="graph" data-samples="${points}">
+  <svg viewBox="0 0 526 144" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 14H526M0 53H526M0 92H526M0 131H526" fill="none" stroke="var(--line)" stroke-dasharray="3 4"/>
+    <path class="wash" d="${path}V144H4Z" fill="currentColor" opacity=".24"/>
+    ${showTarget?'<path d="M0 '+y(goal)+'H526" stroke="var(--muted)" opacity=".72" stroke-width="1.15" stroke-dasharray="5 5"/>':''}
+    <path d="${path}" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="516" cy="${last}" r="9" fill="currentColor" opacity=".16"/>
+    <circle cx="516" cy="${last}" r="4.2" fill="currentColor"/>
+  </svg>
+  <div class="guide" hidden><i></i><span></span></div>
+ </div>
+ <div class="axis"><span>${shortTime(start)}</span><span>${shortTime((start+end)/2)}</span><span>${shortTime(end)}</span></div>`;
+}
+
+// Read the actual nearest sample instead of interpolating a price between candles.
+export function inspectChart(box,fraction){
+ const graph=box.querySelector('.graph[data-samples]');
+ if(!graph)return;
+ const guide=graph.querySelector('.guide');
+ if(fraction===null){guide.hidden=true;return}
+ const points=graph.dataset.samples.split(';').map(s=>s.split('|'));
+ const pick=points.reduce((p,q)=>Math.abs(q[0]-fraction*526)<Math.abs(p[0]-fraction*526)?q:p);
+ guide.hidden=false;
+ guide.style.left=pick[0]*100/526+'%';
+ guide.querySelector('i').style.top=pick[1]*100/144+'%';
+ const tip=guide.querySelector('span');
+ tip.textContent=pick[3]+' · '+pick[2]+' UTC';
+ const x=pick[0]/526*graph.clientWidth;
+ const left=Math.min(graph.clientWidth-tip.offsetWidth,Math.max(0,x-tip.offsetWidth/2));
+ tip.style.left=(left-x)+'px';
+}
 export function paintQuotes(){
  if(!read||!document.querySelectorAll)return;
  const {prices,now}=read();
  for(const box of document.querySelectorAll('[data-quote]')){
   const {quote:asset,target,choice}=box.dataset;
-  const markup=quote(asset,prices?.[asset],+target,choice?{side:choice}:null,now);
-  if(box.lastPaint!==markup){box.innerHTML=markup;box.lastPaint=markup}
+  const markup=quote(asset,prices?.[asset],+target,choice?{side:choice}:null,now,box.classList.contains('expanded'));
+  if(box.lastPaint!==markup){box.innerHTML=markup;box.lastPaint=markup;if(box.inspectAt!=null)inspectChart(box,box.inspectAt)}
  }
 }
 export function watchQuotes(getState){
  read=getState;
+ for(const type of ['pointermove','pointerdown']){
+  document.addEventListener(type,e=>{
+   const graph=e.target.closest?.('.graph[data-samples]');
+   if(!graph)return;
+   const box=graph.closest('[data-quote]');
+   const rect=graph.getBoundingClientRect();
+   box.inspectAt=(e.clientX-rect.left)/rect.width;
+   inspectChart(box,box.inspectAt);
+  });
+ }
+ document.addEventListener('pointerout',e=>{
+   const box=e.target.closest?.('.expanded[data-quote]');
+   if(!box||box.contains(e.relatedTarget))return;
+   box.inspectAt=null;inspectChart(box,null);
+ });
  if(typeof WebSocket==='undefined')return;
  function connect(){
    if(document.hidden||socket)return;
