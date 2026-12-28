@@ -231,12 +231,19 @@ nav a .icon,.shortRank,.i-more,.i-sun,[data-theme=dark] .i-moon{display:none}
 .place{width:36px;color:var(--muted);text-align:center}
 .mine{background:var(--tint);border-radius:10px;padding-right:10px}
 .arenaLists{align-items:stretch}
-.arenaLists>.panel:first-child{align-self:start}
-.quick{margin-top:var(--gap);border-radius:15px;background:var(--paper);border:1px solid var(--line);overflow:hidden;gap:0}
-.quick a{display:flex;justify-content:center;align-items:center;gap:8px;padding:18px 12px;flex:1;color:var(--ink)}
-.quick a+a{border-left:1px solid var(--line)}
-.quick .icon:first-child{color:var(--purple);width:20px;height:20px}
-.quick .i-right{color:var(--muted)}
+.arenaRail{display:flex;flex-direction:column;min-width:0;gap:var(--gap)}
+.quick{flex-direction:column;flex:1;align-items:stretch;overflow:hidden;gap:0;padding:0}
+.quick a{display:flex;align-items:center;gap:13px;padding:12px var(--pad);flex:1;color:var(--ink);font-size:.94rem}
+.quick a+a{border-top:1px solid var(--line)}
+.quick span{display:grid;place-items:center;background:var(--faint);color:var(--purple);width:38px;height:38px;border-radius:12px;flex:none}
+.quick a:nth-child(2) span{background:var(--mint);color:var(--good)}
+.quick a:nth-child(3) span{background:var(--honey);color:var(--gold)}
+.quick small{margin:2px 0 0;font-size:.8rem}
+.quick span .icon{width:20px;height:20px}
+.quick .i-right{color:var(--muted);margin-left:auto}
+.arenaLists .activity{display:flex;flex-direction:column}
+.arenaLists .activity .feed{flex:1}
+.arenaLists .activity .link{align-self:flex-start}
 .empty,.board,.history{margin:18px 0}
 .numbers{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between;margin:22px 0}
 .numbers>div{min-width:0}
@@ -430,6 +437,8 @@ canvas{width:100%;border-radius:16px;display:block}
  .hint{font-size:.73rem}
  .choices button{padding:9px 6px;font-size:.92rem}
  .below{grid-template-columns:1fr}
+ .arenaRail{display:contents}
+ .quick{order:2}
  .collection{grid-template-columns:repeat(4,minmax(0,1fr))}
  .duelGuide{gap:13px}
 }
@@ -529,10 +538,8 @@ canvas{width:100%;border-radius:16px;display:block}
  .podium{gap:6px}
  .podium .panel{width:33%;font-size:.78rem}
  .podium .face{width:36px;height:36px;font-size:1.32rem}
- .quick{flex-direction:column;align-items:stretch}
- .quick a{padding:15px 18px;justify-content:start;font-size:.91rem}
- .quick a+a{border-top:1px solid var(--line);border-left:0}
- .quick .i-right{margin-left:auto}
+ .quick a{font-size:.91rem}
+ .quick small{font-size:.77rem}
  .passcard .person{margin:20px 0}
  .reward{padding:20px}
  .big h2{font-size:1.23rem}

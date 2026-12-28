@@ -36,9 +36,9 @@ function theme(){
  try{localStorage.setItem('oracle.theme',theme)}catch{}
 }
 const extras = [
-  ['insights','insights','Oracle Intelligence'],
-  ['invite','invite','Invite friends'],
-  ['token','token','Token dashboard']
+  ['insights','insights','Oracle Intelligence','Compare accuracy across coins'],
+  ['invite','invite','Invite friends','Earn 50 XP when a friend completes 3 rounds'],
+  ['token','token','Token dashboard','Preview the proposed fee split']
 ];
 function more(){
  const links = [
@@ -53,7 +53,7 @@ function strip(){
  $('shortcuts').hidden=screen!=='play';
  const q=questRows(a,now());
  $('shortcuts').innerHTML=`<a href="#pass">${icon('pass')}Season Pass <b>Lv. ${level(me.points)}</b></a>
-   <a href="#pass" data-quests>${icon('quests')}Daily quests <b>${q.done}/4</b></a>`;
+   <a href="#pass">${icon('quests')}Daily quests <b>${q.done}/4</b></a>`;
  $('inviteMsg').hidden=!ref||data.registered;
  if(ref&&!data.registered)$('inviteMsg').innerHTML='You’re using a referral link. After 3 completed rounds the inviter earns 50 XP. '+btn('skipRef','Skip referral','','link');
 }
@@ -172,10 +172,10 @@ function activity(x){
   if(x.type==='win')return 'earned '+x.xp+' XP on '+x.asset;
   return 'sealed '+(x.asset==='ETH'?'an ':'a ')+x.asset+' '+modes[x.mode].name+' pick';
 }
-function recent(){
+function recent(limit=6){
  return '<div class="panel activity"><div class="line"><h3>'+icon('activity')+'Live activity</h3>'+pill('Live','live')+'</div>'+
-   (a.feed.slice(0,6).map(x=>'<div class="row feed">'+player(x)+'<span>'+activity(x)+'</span><small>'+stamp(x.time,true)+'</small></div>').join('')||empty('Activity appears when a player joins.'))+
-   (a.feed.length>6?btn('feed','View all activity '+icon('right'),'','link'):'')+'</div>';
+   (a.feed.slice(0,limit).map(x=>'<div class="row feed">'+player(x)+'<span>'+activity(x)+'</span><small>'+stamp(x.time,true)+'</small></div>').join('')||empty('Activity appears when a player joins.'))+
+   (a.feed.length>limit?btn('feed','View all activity '+icon('right'),'','link'):'')+'</div>';
 }
 function play(){
  const r=all[mode];
@@ -194,9 +194,19 @@ function play(){
    ((!open||r.events.every(e=>r.votes[e.id]))&&other&&other!==mode?'<p class="more">'+btn('mode','Play '+modes[other].name+' →',other,'soft')+'</p>':'');
 }
 function afterRound(){
- const quick=extras.map(([id,s,name])=>`<a href="#${id}">${icon(s)}${name}${icon('right')}</a>`).join('');
- return '<div class="below arenaLists"><div class="panel"><div class="line"><h3>'+icon('ranks')+'Season leaders</h3><a href="#ranks">Full ranking '+icon('right')+'</a></div>'+leaderRows(a.board.slice(0,5),false,true)+'</div>'+recent()+'</div>'+
-   '<div class="quick">'+quick+'</div>';
+ const leaders=a.board.slice(0,5);
+ const quick=extras.map(([id,s,name,caption])=>
+   `<a href="#${id}"><span>${icon(s)}</span><div>${name}<small>${caption}</small></div>${icon('right')}</a>`).join('');
+ return `<div class="below arenaLists">
+   <div class="arenaRail">
+    <div class="panel">
+     <div class="line"><h3>${icon('ranks')}Season leaders</h3><a href="#ranks">Full ranking ${icon('right')}</a></div>
+     ${leaderRows(leaders,false,true)}
+    </div>
+    <div class="panel quick">${quick}</div>
+   </div>
+   ${recent(leaders.length+3)}
+ </div>`;
 }
 function leaderRows(rows,week=false,compact=false){
   return rows.map(p=>'<div class="standing row '+(p.id===me.id?'mine':'')+'"><b class="place">'+medal(week?p.week_rank:p.position)+'</b>'+player(p)+
