@@ -1,5 +1,5 @@
 import {portrait,statsPanel,championships,following,socialStrip,conversation,communityBoard,moderation,proposalForm,resolutionForm,buttonIcon,trend} from './social.mjs?v=league20';
-import {createStudio,roomPreview} from './room.mjs?v=studio1';
+import {createStudio,roomPreview} from './room.mjs?v=studio2';
 import {install} from './install.mjs?v=league20';
 import {landscape} from './sky.mjs?v=studio1';
 import {channelLinks,eventBoard,eventDialog,eventHistory,refreshLocks} from './events.mjs?v=league20';

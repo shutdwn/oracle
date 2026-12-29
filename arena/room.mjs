@@ -113,7 +113,7 @@ export function createStudio(){
        ${mine?`<span>${fmt(me.points)} XP <i>·</i> ${fmt(me.wins)} wins</span>`:'<span>Visiting</span>'}
      </div>
      ${mine?'<div class="stageHelp">Choose your cloak, move a companion or tap a shelf spot. Correct predictions unlock new items.</div>':''}
-    </div><div class="panel collection"><div class="collectionTitle"><h2>${wardrobeTitle}</h2>${mine?`<span>${unlocked} / ${items.length}</span>`:''}</div>
+    </div><div class="panel studioCollection"><div class="collectionTitle"><h2>${wardrobeTitle}</h2>${mine?`<span>${unlocked} / ${items.length}</span>`:''}</div>
       ${contents}
       ${footer}
       ${mine?`<p role="status" class="studioHint">${hint}</p>`:''}

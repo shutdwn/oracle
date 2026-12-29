@@ -51,8 +51,8 @@
 .ownerLine .icon{margin-left:6px;width:15px;flex-shrink:0;color:var(--purple)}
 .ownerLine span{white-space:nowrap}
 .ownerLine i{margin:0 4px}
-.stageHelp,.collection .studioHint{color:var(--muted);font-size:.84rem;line-height:1.5;margin:10px 2px 0}
-.collection{padding:20px;border-radius:23px}
+.stageHelp,.studioCollection .studioHint{color:var(--muted);font-size:.84rem;line-height:1.5;margin:10px 2px 0}
+.studioCollection{padding:20px;border-radius:23px}
 .collectionTitle h2{font-size:1.25rem;letter-spacing:-.045em}
 .collectionTitle span{font-size:.87rem;color:var(--purple);font-weight:650}
 .roomTabs,.roomSpots{gap:4px;border-radius:15px;background:var(--track);margin:15px 0 0;padding:4px}
@@ -81,7 +81,7 @@
 .saveRoom button{border-radius:14px}
 .saveRoom .primary,.backHome{flex:1;background:#7144e8;color:white;border:1px solid transparent}
 .saveRoom .primary:enabled:hover,.backHome:hover{background:#8154f7;color:white}
-.collection .studioHint{font-size:.77rem;text-align:center}
+.studioCollection .studioHint{font-size:.77rem;text-align:center}
 .exhibit{display:grid;gap:6px;margin:15px 0 19px;font-size:.91rem;font-weight:610}
 .exhibit>div{background:var(--tint);border-radius:14px;padding:9px 14px;gap:13px}
 .exhibit .thumb,.exhibit .thumb .pixelSprite{width:36px;height:36px}
@@ -97,7 +97,7 @@
 .roomPreview .pixelSprite{width:75px;filter:drop-shadow(0 4px 7px #12082fb3)}
 @media(max-width:960px){
  .studioLayout{gap:16px;grid-template-columns:minmax(0,1fr) 325px}
- .collection{padding:15px}
+ .studioCollection{padding:15px}
 }
 @media(max-width:800px){
  .studioPage{max-width:625px;margin:auto}
@@ -118,7 +118,7 @@
  .collectionTitle h2{font-size:1.08rem}
  .roomTabs{margin-top:10px}
  .saveRoom{padding-top:12px}
- .collection .studioHint{font-size:.72rem}
+ .studioCollection .studioHint{font-size:.72rem}
  .roomPreview{padding-left:17px}
  .roomPreview .pixelSprite{width:60px}
 }
@@ -126,6 +126,6 @@
  .studioLayout{gap:11px}
  .wardrobe{grid-template-columns:repeat(3,minmax(0,1fr))}
  .studioItem{min-height:82px}
- .collection{padding:12px}
+ .studioCollection{padding:12px}
  .studioHead h1{font-size:1.3rem}
 }
