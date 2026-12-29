@@ -4,7 +4,7 @@
 .studioHead{margin:6px 0 21px}
 .studioHead>div{min-width:0}
 .studioHead small,.roomPreview small{display:block;letter-spacing:.17em;text-transform:uppercase;font-size:.68rem;color:var(--purple);font-weight:740;margin:0 0 4px}
-.studioHead h1{font-weight:600;font-size:clamp(2rem,3.5vw,3.35rem);line-height:1.07;letter-spacing:-.06em;overflow-wrap:anywhere}
+.studioHead h1{font-weight:600;font-size:clamp(2rem,3.5vw,3.35rem);line-height:1.07;letter-spacing:-.04em;word-spacing:.04em;overflow-wrap:anywhere}
 .shareRoom{white-space:nowrap;border-radius:22px}
 .studioLayout{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(346px,1fr);gap:24px;align-items:start}
 .stagePanel{min-width:0}
@@ -28,7 +28,7 @@
 .studioScene .piece:before{content:"";position:absolute;bottom:-4%;left:0;right:0;height:15%;z-index:-1;border-radius:50%;background:#170c3a8f;filter:blur(1px)}
 .studioScene button.piece:hover .pixelSprite,.studioScene .marked .pixelSprite{filter:drop-shadow(0 0 5px #fff6c6)}
 .studioScene button.piece:focus-visible{outline-color:#fff}
-.piece.seer{width:16.7%;left:41.65%;bottom:11.6%}
+.piece.seer{width:14.7%;left:42.65%;bottom:9.8%}
 .seer .pixelSprite{animation:breathe 3.5s ease-in-out infinite;transform-origin:center bottom}
 .piece.prop{width:9.4%;bottom:42.1%;aspect-ratio:1}
 .prop.pos0{left:31.25%}.prop.pos1{left:45.3%}.prop.pos2{left:59.35%}
@@ -36,7 +36,7 @@
 .placement{display:grid;place-items:center;position:absolute;bottom:0;width:78%;height:78%;font:500 clamp(1rem,2vw,1.65rem)/1 "DM Sans",sans-serif;
  border:1px dashed #fff9;border-radius:22%;background:#2c0d654d;opacity:.82}
 .marked .placement,button:hover .placement{background:#5b31b5c2;opacity:1}
-.piece.companion{width:11%;bottom:11.6%}
+.piece.companion{width:10.5%;bottom:10.8%}
 .piece.left{left:24.5%}.piece.right{left:64.5%}
 .companion.item-wisp .pixelSprite{animation:floatSpirit 3.5s ease-in-out infinite;transform:translateY(-18%);filter:drop-shadow(0 0 9px #28ffc680)}
 .item-cat .pixelSprite,.item-slime .pixelSprite,.item-fox .pixelSprite{animation:breathe 2.5s ease-in-out infinite -.5s;transform-origin:center bottom}
@@ -61,7 +61,10 @@
 .roomSpots{margin-top:9px;background:none;padding:0}
 .roomSpots button{border:1px solid var(--line);font-size:.79rem;min-height:34px}
 .roomSpots button[aria-pressed=true]{background:var(--faint);color:var(--purple);border-color:var(--purple)}
-.wardrobe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 18px}
+.wardrobe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 18px}
+.shelfItems{grid-template-columns:repeat(3,minmax(0,1fr))}
+.wardrobe .clearSlot{grid-column:1/-1;flex-direction:row;min-height:38px;padding:7px 0;gap:6px}
+.clearSlot .thumb{display:none}
 .studioItem{
  display:flex;flex-direction:column;gap:3px;position:relative;
  padding:10px 3px 6px;justify-content:center;min-height:105px;font-size:.77rem;
@@ -111,6 +114,7 @@
  .ownerLine{margin:11px 1px 0;font-size:.76rem}
  .ownerLine a{font-size:.86rem}
  .wardrobe{grid-template-columns:repeat(4,minmax(0,1fr));margin:10px 0;gap:6px}
+ .wardrobe.shelfItems{grid-template-columns:repeat(3,minmax(0,1fr))}
  .studioItem{padding:11px 2px 5px;min-height:87px;font-size:.7rem}
  .studioItem i{top:4px;right:5px}
  .studioItem i svg{width:10px}
@@ -124,7 +128,8 @@
 }
 @media(max-width:380px){
  .studioLayout{gap:11px}
- .wardrobe{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .wardrobe{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .shelfItems{grid-template-columns:repeat(3,minmax(0,1fr))}
  .studioItem{min-height:82px}
  .studioCollection{padding:12px}
  .studioHead h1{font-size:1.3rem}

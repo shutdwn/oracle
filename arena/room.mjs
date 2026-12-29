@@ -12,14 +12,14 @@ export const catalog={
  ],
  shelf:[
   ['orb','Crystal ball'],['fern','Forest fern'],['lamp','Starlight'],
-  ['cup','First trophy','wins',1],['flame','Hot streak','best',3],['crown','Royal crown','wins',10],['none','Empty']
+  ['cup','First trophy','wins',1],['flame','Hot streak','best',3],['crown','Royal crown','wins',10],['none','Clear slot']
  ]
 };
 const areas={cloak:'Cloak',pet:'Pet',shelf:'Shelf'};
 const positions=['Left','Center','Right'];
 const items=Object.values(catalog).flat().filter(row=>row[0]!=='none');
 const itemName=t=>items.find(row=>row[0]===t)?.[1]||'Empty';
-const unlock=(metric,n)=>({wins:n===1?'1 win':n+' wins',played:n+' settled',best:n+' in a row',points:fmt(n)+' XP'})[metric];
+const unlock=(metric,n)=>({wins:n===1?'1 win':n+' wins',played:n+' results',best:n+' in a row',points:fmt(n)+' XP'})[metric];
 export function available(row,p){
  return !!row&&(!row[2]||Number(p[row[2]]||0)>=row[3]);
 }
@@ -48,7 +48,7 @@ function scene(parts,editable,area,slot){
    const html=key==='none'?(editable&&cls.startsWith('prop')?'<i class="placement">+</i>':''):sprite(key);
    if(!editable)return `<span class="piece ${cls}" title="${title}">${html}</span>`;
    const active=current?' marked':'';
-   return action('edit',target,html,'piece '+cls+active,`title="${title}" aria-label="Edit ${title}"`);
+   return action('piece',target,html,'piece '+cls+active,`title="${title}" aria-label="Edit ${title}"`);
  };
  return `<div class="studioScene" role="group" aria-label="Observatory with ${itemName(cloak)} cloak${pet==='none'?'':', '+itemName(pet)}">
    <i class="glint"></i><i class="glint"></i><i class="glint"></i><i class="glint"></i>
@@ -68,9 +68,9 @@ function wardrobe(parts,p,area,slot){
    const note=locked?unlock(metric,n):id!=='none'&&area==='shelf'&&parts.slice(3).includes(id)&&choice!==id?'Swap':'';
    const mark=choice===id?'✓':locked?'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2M2.5 7h11v8h-11z"/></svg>':'';
    return action('wear',id,`<span class="thumb">${sprite(id)}</span><b>${name}</b>${note?`<small>${note}</small>`:''}<i aria-hidden="true">${mark}</i>`,
-     'studioItem',`aria-pressed="${id===choice}" ${locked?'disabled':''}`);
+     'studioItem'+(id==='none'?' clearSlot':''),`aria-pressed="${id===choice}" ${locked?'disabled':''}`);
  }).join('');
- return `<div class="roomTabs" role="group" aria-label="Edit collection">${tabs}</div>${spots}<div class="wardrobe">${options}</div>`;
+ return `<div class="roomTabs" role="group" aria-label="Edit collection">${tabs}</div>${spots}<div class="wardrobe ${area}Items">${options}</div>`;
 }
 export function roomPreview(p,mine){
  if(!mine&&!p.id)return '';
@@ -103,8 +103,8 @@ export function createStudio(){
    const wardrobeTitle=mine?'Collection':'On display';
    const contents=mine?wardrobe(parts,me,area,slot):
      `<div class="exhibit">${parts.filter((key,i)=>i!==2&&key!=='none').map(key=>`<div><span class="thumb">${sprite(key)}</span>${itemName(key)}</div>`).join('')}</div>`;
-   const footer=mine?`<div class="saveRoom">${action('undo','','Reset','',changed?'':'disabled')+action('save','','Save room','primary',stale||(!changed&&rev>0)?'disabled':'')}</div>`:'<a class="primary backHome" href="#room">Open my room →</a>';
-   const hint=stale?'Changed on another device. Reset to load the saved room.':changed?'Preview only. Save to update your public room.':rev?'Saved · Anyone with the link can visit.':'Save to publish your room on your profile.';
+   const footer=mine?`<div class="saveRoom">${action('undo','','Undo all','',changed?'':'disabled')+action('save','','Save room','primary',stale||(!changed&&rev>0)?'disabled':'')}</div>`:'<a class="primary backHome" href="#room">Open my room →</a>';
+   const hint=stale?'Changed on another device. Use Undo all to load the saved room.':changed?'Preview only. Save to update your public room.':rev?'Saved · Anyone with the link can visit.':'Save to publish your room on your profile.';
    return `<section class="studioPage">
     <div class="studioHead"><div><small>Observatory</small><h1>${mine?'My room':'@'+handle}</h1></div>${share}</div>
     <div class="studioLayout"><div class="stagePanel">
@@ -122,7 +122,7 @@ export function createStudio(){
  }
  function edit(value,me,current){
    const [cmd,key]=value.split(':');
-   if(cmd==='edit'){
+   if(cmd==='edit'||cmd==='piece'){
      if(Object.hasOwn(areas,key))area=key;
      else if(/^[0-2]$/.test(key)){area='shelf';slot=Number(key)}
    }

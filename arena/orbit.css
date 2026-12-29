@@ -19,7 +19,7 @@ header .logo,.account .ico{color:var(--ink)}
 header .logo span{color:var(--purple)}
 .account .ico:hover{background:var(--track)}
 #user,#user:hover,[data-theme=dark] #user{background:var(--track);color:var(--ink);border:1px solid var(--line)}
-#user b{max-width:13ch}
+#user b{max-width:20ch}
 #bell b{background:#b18afa;color:#110e21}
 .roomNav{display:flex;align-items:center;gap:7px;border:1px solid #a687ff40;border-radius:14px;padding:9px 14px;color:var(--purple);background:var(--faint);font-size:.88rem;white-space:nowrap}
 .roomNav:hover,.roomNav.active{color:white;background:#7343ed}
@@ -57,7 +57,7 @@ main.wrap{padding-top:24px}
  radial-gradient(ellipse 25% 43% at 94% 47%,var(--ambient),transparent);
 }
 #sky{height:100%;mask-image:none}
-.launch h1{font:560 clamp(2rem,5.1vw,4.6rem)/1.09 "DM Sans",sans-serif;letter-spacing:-.065em;margin:0 0 15px;text-wrap:balance}
+.launch h1{font:560 clamp(2rem,5.1vw,4.6rem)/1.09 "DM Sans",sans-serif;letter-spacing:-.043em;word-spacing:.04em;margin:0 0 15px;text-wrap:balance}
 .launch h1 span{background:var(--sheen);background-clip:text;color:transparent}
 .pulse,.potLink{display:flex;align-items:center;justify-content:center;gap:14px}
 .potLink{font-size:.825rem;font-weight:540;gap:7px;color:var(--muted);border:1px solid var(--line);border-radius:32px;padding:5px 12px;background:var(--glass)}
@@ -120,7 +120,7 @@ main.wrap{padding-top:24px}
  header nav{gap:0}
  main.wrap{padding-top:17px}
  #hero{padding:24px 0 11px}
- .launch h1{font-size:clamp(1.55rem,8.6vw,3rem);margin-bottom:12px}
+ .launch h1{font-size:clamp(1.55rem,8.3vw,3rem);margin-bottom:12px}
  .pulse{gap:10px}
  #online{font-size:.72rem;gap:6px}
  .potLink{padding:5px 10px;font-size:.733rem}
