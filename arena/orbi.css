@@ -8,7 +8,7 @@ header .logo img{width:38px;height:38px;margin-right:7px}
 .face.f0[class*="look"] .orbiAvatar{width:88%;height:88%}
 .launch{position:relative}
 button.meetOrbi,button.meetOrbi:hover{
- position:absolute;right:4%;top:50%;width:clamp(104px,12vw,142px);aspect-ratio:1;
+ position:absolute;right:4%;top:calc(50% + 8px);width:clamp(100px,11.4vw,136px);aspect-ratio:1;
  transform:translateY(-50%);padding:0;background:transparent;box-shadow:none;border:0;
 }
 .meetOrbi img{width:100%;height:auto;filter:drop-shadow(0 6px 15px #8c48fa40)}
@@ -25,18 +25,21 @@ button.meetOrbi,button.meetOrbi:hover{
 .orbiCover{display:block;width:100%;height:auto;border-radius:16px;background:#190f4c}
 .orbiIntro,.orbiSky{
  display:flex;justify-content:center;align-items:center;width:100%;border-radius:16px;
- background:radial-gradient(ellipse at 50% 90%,#5631a2a6,transparent 72%),#120e35 url(./night.jpg) center 47% / cover;
+ background:linear-gradient(#18093633,#17073547),#271444 url(./observatory.jpg) center 46% / cover;
 }
-.orbiIntro,.orbiIntro:hover{color:white;border:0;padding:5px;gap:14px;font-size:1.2rem}
+.orbiIntro,.orbiIntro:hover{
+ color:white;border:0;padding:5px;gap:14px;font-size:1.2rem;
+ background:linear-gradient(100deg,#1708313b 0%,#1a0b3ac9 48%,#170431de 100%),#271444 url(./observatory.jpg) center 35% / cover;
+}
 .orbiIntro:hover{box-shadow:inset 0 0 0 2px var(--purple)}
 .orbiSky{padding:15px}
-.orbiSky img{width:min(205px,36vh);height:auto;filter:drop-shadow(0 5px 18px #110b3580)}
+.orbiSky img{width:min(205px,36vh);height:auto;filter:drop-shadow(0 4px 6px #110b35c9)}
 .orbiDownloads{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .orbiDownloads a{padding:10px 2px;background:var(--track);color:var(--ink);font-size:.875rem;text-align:center;border-radius:10px}
 .orbiDownloads a:hover{color:var(--purple);background:var(--faint)}
 @media(max-width:1050px){
  header .logo img{width:32px;height:32px;margin-right:5px}
- .meetOrbi{right:1%}
+ button.meetOrbi,button.meetOrbi:hover{right:1%}
  .withOrbi .profileTop{grid-template-columns:minmax(0,1fr) 46%}
 }
 @media(max-width:940px){

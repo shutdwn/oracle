@@ -18,7 +18,7 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
 <link rel="stylesheet" href="./arena/style.css?v=league20">
 <link rel="stylesheet" href="./arena/orbit.css?v=studio3">
 <link rel="stylesheet" href="./arena/room.css?v=studio3">
-<link rel="stylesheet" href="./arena/orbi.css?v=orbi1">
+<link rel="stylesheet" href="./arena/orbi.css?v=orbi2">
 </head>
 <body>
 <header>
@@ -37,7 +37,7 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
       <button id="theme" class="ico" data-do="theme" aria-label="Switch theme" title="Switch theme"><svg class="icon i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14a9 9 0 0 1-11-11 9.1 9.1 0 1 0 11 11Z"/></svg><svg class="icon i-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.6 1.6M18.4 18.4 20 20M4 20l1.6-1.6M18.4 5.6 20 4"/></svg></button>
       <button class="ico" id="bell" data-do="alerts" aria-label="Notifications" title="Notifications"><svg class="icon i-bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 10a6.5 6.5 0 1 1 13 0c0 5 2 5 2 7h-17c0-2 2-2 2-7ZM10 20q2 2 4 0"/></svg><b id="unread" hidden></b></button>
       <a class="roomNav" href="#room" data-tab="room" aria-label="My room"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-6a3 3 0 0 1 6 0v6"/></svg>My room</a>
-      <button id="user" data-do="account" aria-haspopup="dialog" disabled>Profile</button>
+      <button id="user" aria-label="Open profile menu" data-do="account" aria-haspopup="dialog" disabled>Profile</button>
     </div>
   </div>
 </header>
