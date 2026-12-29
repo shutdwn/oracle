@@ -21,6 +21,12 @@ Season Zero includes the initial pilot. Existing aliases, daily picks, recovery 
 
 Keep your recovery code private. It controls your profile, including on a second device. Save it before clearing site data. Use the optional one-time Solana message link only for wallet ownership verification. A wallet can be attached to one profile and cannot sign you in or authorize payments. Public profiles show a verified indicator and omit the address. The network limits, one entry per question, expiring challenges and unique wallet links reduce abuse. They cannot enforce one person per account. The presence counter counts browsers seen in the last two minutes. Activity refreshes once a minute. Share images are rendered locally. X text and image attachment require the player's participation.
 
+## Player rooms
+
+[My room](https://shutdwn.github.io/oracle/#room) opens a cosmetic editor. Select a cloak, choose a pet and its side, and place or swap objects in three display positions. Seven items are free. Seven unlock through existing wins, settled picks, best streak and XP. No inventory changes affect points or funds. Save makes the current design visible via the player's profile and a public room link. Only the visitor session owning the room can save it.
+
+Install [studio.sql](supabase/studio.sql) after hub.sql and then deploy the updated oracle-league handler. The layout is versioned to reject concurrent edits, and achievements are checked against profile_stats on each save. [Studio integration tests](tests/studio-db.sql) run in a transaction and roll back. The separate oracle.rooms table still belongs to duels.
+
 ## Oracle 2.0
 
 Install [hub.sql](supabase/hub.sql) after events.sql on a fresh project. Deploy the matching oracle-league function and web assets. [The SQL checks](tests/hub-db.sql) run in a transaction and roll back. Use Node 22 or newer to run `node --test tests/*.test.mjs`.

@@ -10,6 +10,7 @@ const headers={
 };
 const actions=new Set(['state','restore','rename','pick','propose','vote','audit','avatar','ledger','challenge','verify','duel','join','style','social']);
 const messages=new Set([
+  'Invalid room','Item locked','Room changed. Reload before saving.',
   'Invalid choice','Not available','Please wait before commenting again','Use plain text without links or codes',
   'Make a prediction first','Already on a team this week','Use 3–24 letters or numbers','Team name taken or already a founder',
   'Team unavailable','Check question, HTTPS source and times','One event proposal per day','Check event, evidence and review time',
@@ -91,9 +92,15 @@ export function createHandler(rpc,salt='test') {
       if(typeof action.choices==='string')safe.choices=action.choices;
     }
     if(type==='social'){
-      if(action.season!=='zero'||!['watch','follow','comment','hide','club','joinClub','suggest','support','approve','reject','resolve','publish'].includes(action.op))return fail(400,'Unknown action');
+      if(action.season!=='zero'||!['decorate','watch','follow','comment','hide','club','joinClub','suggest','support','approve','reject','resolve','publish'].includes(action.op))return fail(400,'Unknown action');
       safe.op=action.op;
-      for(const field of ['id','value','message','url']){
+      if(action.op==='decorate'){
+        if(!Number.isSafeInteger(action.rev)||action.rev<0||action.rev>999999999||
+           typeof action.value!=='string'||action.value.length>80||!/^[a-z]+(?:\.[a-z]+){5}$/.test(action.value))return fail(400,'Invalid room');
+        safe.rev=action.rev;
+        delete safe.id;
+      }
+      for(const field of (action.op==='decorate'?['value']:['id','value','message','url'])){
         if(action[field]!==undefined){
           if(typeof action[field]!=='string'||action[field].length>400)return fail(400,'Invalid choice');
           safe[field]=action[field];

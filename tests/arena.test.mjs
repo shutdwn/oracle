@@ -49,6 +49,9 @@ test('arena renders all modes, seals exactly one forecast and shows the private 
   const {action,key}=JSON.parse(options.body);
   assert.equal(key,dataStore.get('oracle.league.device.v1'));
   actions.push(action);
+  if(action.type==='social'&&action.op==='decorate'){
+   payload.arena.studio={id:1,alias:'Pilot',rev:action.rev+1,design:action.value};
+  }
   if(action.type==='pick'){
    if(action.mode==='event'){
      const item=payload.arena.fixtures.find(e=>e.id===action.id);
@@ -103,6 +106,12 @@ test('arena renders all modes, seals exactly one forecast and shows the private 
  await click('eventFilter','esports');assert.doesNotMatch(page(),/Team wins/);
  await click('eventFilter','sport');assert.doesNotMatch(page(),/Overtime/);
  go('me');assert.match(page(),/Event predictions/);assert.match(page(),/Will this film win/);
+ go('room');assert.match(page(),/My room/);
+ await click('studio','wear:dawn');await click('studio','edit:pet');await click('studio','wear:slime');
+ assert.match(page(),/Sakura cloak, Dewdrop/);
+ await click('studio','save:');assert.equal(actions.at(-1).op,'decorate');
+ go('me');assert.match(page(),/#room/);
+ go('room');assert.match(page(),/Sakura cloak, Dewdrop/);assert.match(page(),/Saved ·/);
  go('ranks');await click('period','week');assert.match(page(),/@Pilot/);
  go('pool');assert.match(page(),/Estimated reward/);
  go('community');assert.match(page(),/Submit & vote/);

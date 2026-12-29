@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en" data-page="play" data-league="https://qmmamvfapvcureqbzdlm.supabase.co/functions/v1/oracle-league">
+<html lang="en" data-theme="dark" data-page="play" data-league="https://qmmamvfapvcureqbzdlm.supabase.co/functions/v1/oracle-league">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f9daff">
+<meta name="theme-color" content="#090910">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Play Oracle's free prediction arena. Predict crypto prices, global events, esports and sports. Collect XP and compete in Season Zero. Simulated rewards only.">
-<script>try{if(localStorage.getItem('oracle.theme')==='dark')document.documentElement.dataset.theme='dark'}catch{}</script>
+<script>try{if(localStorage.getItem('oracle.theme')==='light'){document.documentElement.dataset.theme='light';document.querySelector('meta[name="theme-color"]').content='#f8f8fc'}}catch{}</script>
 <title>Oracle · Prediction Arena</title>
 <script>
 if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('./classic.html'+location.search+location.hash);
@@ -15,8 +15,9 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
 <link rel="apple-touch-icon" href="./arena/oracle-192.png">
 <link rel="icon" href="./arena/mark.svg" type="image/svg+xml">
 <link rel="preload" href="./arena/dm-sans.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="preload" href="./arena/instrument-italic.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="./arena/style.css?v=league20">
+<link rel="stylesheet" href="./arena/orbit.css?v=studio1">
+<link rel="stylesheet" href="./arena/room.css?v=studio1">
 </head>
 <body>
 <header>
@@ -34,6 +35,7 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
       
       <button id="theme" class="ico" data-do="theme" aria-label="Switch theme" title="Switch theme"><svg class="icon i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14a9 9 0 0 1-11-11 9.1 9.1 0 1 0 11 11Z"/></svg><svg class="icon i-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.6 1.6M18.4 18.4 20 20M4 20l1.6-1.6M18.4 5.6 20 4"/></svg></button>
       <button class="ico" id="bell" data-do="alerts" aria-label="Notifications" title="Notifications"><svg class="icon i-bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 10a6.5 6.5 0 1 1 13 0c0 5 2 5 2 7h-17c0-2 2-2 2-7ZM10 20q2 2 4 0"/></svg><b id="unread" hidden></b></button>
+      <a class="roomNav" href="#room" data-tab="room" aria-label="My room"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-6a3 3 0 0 1 6 0v6"/></svg>My room</a>
       <button id="user" data-do="account" aria-haspopup="dialog" disabled>Profile</button>
     </div>
   </div>
@@ -43,13 +45,12 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
   <div id="inviteMsg" hidden></div>
   <section id="hero" aria-label="Prediction Arena">
     <div class="horizon" aria-hidden="true"><canvas id="sky"></canvas></div>
-    <div class="intro">
-      <div class="season"><span>Season Zero</span><span id="online"></span><a href="#pool" class="heroPool" title="Next simulated allocation"><span>Test pool</span><b id="poolSize"></b><i id="poolTime"></i></a></div>
-      <h1>Predict the <em>next move.</em></h1>
-      <p>Predict crypto, world events and sports. Earn XP and climb the ranks.</p>
-      <div class="actions">
-        <button class="primary" data-do="play">Play now <svg class="icon i-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></button>
-        <button class="quiet" data-do="help">How to play</button>
+    <div class="launch">
+      <h1>Predict the <span>next move.</span></h1>
+      <div class="pulse">
+        <span id="online"></span>
+        <a href="#pool" class="potLink" title="Next simulated allocation"><span>Test pool</span><b id="poolSize"></b><i id="poolTime"></i></a>
+        <button class="how" data-do="help" aria-label="How to play" title="How to play">?</button>
       </div>
     </div>
     <div id="channels" role="group" aria-label="Prediction categories"></div>
@@ -66,7 +67,7 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
   <div id="afterRound" hidden></div>
   <footer>
     <div>Oracle <b>·</b> Free to play <b>·</b> Simulated SOL only</div>
-    <div class="footlinks"><a href="./rewards/index.html?practice">Practice</a><a href="./classic.html">Journal &amp; Battles</a>
+    <div class="footlinks"><button class="link" data-do="play">Play now</button><a href="./rewards/index.html?practice">Practice</a><a href="./classic.html">Journal &amp; Battles</a>
       <span>Socials</span><a href="https://x.com/oracletechsol" target="_blank" rel="noopener noreferrer">@oracletechsol <svg class="icon i-up" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
   </footer>
 </main>
@@ -75,5 +76,5 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
   <div id="detail"></div><p id="problem" role="alert" hidden></p>
 </dialog>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="./arena/app.mjs?v=league20"></script>
+<script type="module" src="./arena/app.mjs?v=studio1"></script>
 </body></html>

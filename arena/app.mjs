@@ -1,6 +1,7 @@
 import {portrait,statsPanel,championships,following,socialStrip,conversation,communityBoard,moderation,proposalForm,resolutionForm,buttonIcon,trend} from './social.mjs?v=league20';
+import {createStudio,roomPreview} from './room.mjs?v=studio1';
 import {install} from './install.mjs?v=league20';
-import {landscape} from './sky.mjs?v=wave2';
+import {landscape} from './sky.mjs?v=studio1';
 import {channelLinks,eventBoard,eventDialog,eventHistory,refreshLocks} from './events.mjs?v=league20';
 import {icon,coin} from './art.mjs';
 import {watchQuotes,paintQuotes} from './ticker.mjs?v=wave1';
@@ -32,6 +33,7 @@ let key,data,a,me,all,mode,screen='play',focusId,period='season',busy=false,offs
 const now=()=>Date.now()+offset;
 const tools={btn,title,label,line,empty,player,pill,meter};
 const hub=buildHub(tools);
+const studio=createStudio();
 let category='crypto',eventFilter='all';
 let room,ref,selected,layout='focus';
 try{if(localStorage.getItem('oracle.arenaView')==='grid')layout='grid'}catch{}
@@ -39,6 +41,8 @@ const referralKey='oracle.invite.v1';
 function theme(){
  const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
  document.documentElement.dataset.theme=theme;
+ const color=document.querySelector?.('meta[name="theme-color"]');
+ if(color)color.content=theme==='dark'?'#090910':'#f8f8fc';
  try{localStorage.setItem('oracle.theme',theme)}catch{}
 }
 const extras = [
@@ -49,7 +53,7 @@ const extras = [
 function more(){
  const links = [
   ...(a?.hub?.admin?[['admin','quests','Event administration']]:[]),
-  ['cup','ranks','Championship & teams'],['play/saved','arena','Watchlist'],['following','community','Following'],
+  ['room','me','My room'],['cup','ranks','Championship & teams'],['play/saved','arena','Watchlist'],['following','community','Following'],
   ['pass','pass','Season Pass & daily quests'], ['duels','duels','Private duels & PvP'],
   ['community','community','Community'], ['me','me','Profile & history'], ...extras,
   ['./classic.html','clock','Classic & Battles'], ['./rewards/index.html?practice','practice','Practice']
@@ -228,7 +232,7 @@ function play(){
  const r=all[mode];
  const other=Object.keys(modes).find(k=>all[k]?.lock>now()&&all[k].events.some(e=>!all[k].votes[e.id]));
  const switcher=Object.entries(modes).map(([k,m])=>
-   `<button data-do="mode" data-val="${k}" aria-pressed="${k===mode}" class="${k===mode?'active':''}">${k==='flash'?icon('flash'):''}${m.name}<small>${m.duration}</small></button>`).join('');
+   `<button data-do="mode" data-val="${k}" aria-pressed="${k===mode}" aria-label="${m.name} ${m.duration}" title="${m.name} · ${m.duration}" class="${k===mode?'active':''}"><span>${m.name}</span><small>${m.duration}</small></button>`).join('');
  const open=r&&r.lock>now();
  const picker=`<div class="switcher" role="group" aria-label="Round duration">${switcher}</div>`;
  const event=r?.events.length?chooseEvent(r):null;
@@ -238,7 +242,7 @@ function play(){
  const more=(!open||r.events.every(e=>r.votes[e.id]))&&other&&other!==mode?
    '<p class="more">'+btn('mode','Play '+modes[other].name+' →',other,'soft')+'</p>':'';
  if(!event)return '<div class="desk panel">'+controls+empty('Waiting for updated Coinbase prices.')+'</div>';
- if(focus)return '<div class="desk panel">'+controls+predict(event,r,true)+'</div>'+more;
+ if(focus)return '<div class="desk panel centerTrade">'+controls+predict(event,r,true)+'</div>'+more;
  return `<div class="comparison">
     <div class="desk panel">${controls}
       <div class="gridMeta line">${timer()}<small>Results ${stamp(r.end)} UTC · Coinbase</small></div>
@@ -281,7 +285,7 @@ function profile(p,mine=false){
     (p.position?'<div class="actions">'+(mine?'<a class="soft" href="#pass">Season Pass</a>':btn('duel','Challenge',p.id,'primary'))+btn('copy','Copy profile link',p.id,'soft')+(mine&&p.wins?btn('share','Share on X','','primary'):'')+'</div>':'')+'</div>'+
     '<div class="numbers">'+label('Global rank',p.position?'#'+p.position:'—')+label('Win rate',info.rate)+label('Wins',p.wins)+label('Losses',p.played-p.wins)+label('Win streak',p.streak)+label('Best streak',p.best)+'</div>'+
     meter(r.pct)+'<p>'+(r.next?fmt(r.next.min-p.points)+' XP to '+r.next.name:'Highest rank achieved')+'</p></div>'+
-    statsPanel(p,a.hub||{},mine,btn)+
+    roomPreview(p,mine)+statsPanel(p,a.hub||{},mine,btn)+
     '<div class="below"><div class="panel"><h3>Achievements</h3>'+badges(p).map(([name,text,done])=>'<div class="row person '+(done?'earned':'dim')+'"><span class="token">'+(done?'✦':'○')+'</span><div><b>'+name+'</b><small>'+text+'</small></div></div>').join('')+'</div>'+
     '<div class="panel"><h3>Ranks</h3>'+tiers.map(([name,n],i)=>line((r.name===name?'● ':'')+name,fmt(n)+' XP')).join('')+'</div></div>'+
     (mine?historyList():'');
@@ -332,7 +336,7 @@ function render(){
     n.classList.toggle('active',current);
     if(current)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');
   });
-  $('screen').innerHTML=({play,ranks:leaders,pool,community:()=>communityBoard(a.hub||{},btn)+community(),cup:()=>championships(a.hub||{},me,btn),following:()=>following(a.hub||{}),admin:()=>moderation(a,btn,now()),duels:()=>duelsPage(a,me,now(),room,tools),pass:()=>hub.pass(a,me,now()),token:hub.token,insights:()=>hub.intelligence(a),invite:()=>hub.invite(a,me),me:()=>profile(me,true),player:()=>profile(a.board.find(p=>p.id===focusId)||(a.focus?.id===focusId&&a.focus),me.id===focusId)})[screen]();
+  $('screen').innerHTML=({play,room:()=>studio.display(a,me,focusId),ranks:leaders,pool,community:()=>communityBoard(a.hub||{},btn)+community(),cup:()=>championships(a.hub||{},me,btn),following:()=>following(a.hub||{}),admin:()=>moderation(a,btn,now()),duels:()=>duelsPage(a,me,now(),room,tools),pass:()=>hub.pass(a,me,now()),token:hub.token,insights:()=>hub.intelligence(a),invite:()=>hub.invite(a,me),me:()=>profile(me,true),player:()=>profile(a.board.find(p=>p.id===focusId)||(a.focus?.id===focusId&&a.focus),me.id===focusId)})[screen]();
   $('afterRound').hidden=screen!=='play';
   $('afterRound').innerHTML=screen==='play'?socialStrip(a.fixtures||[],a.hub||{},btn,now())+discovery()+afterRound():'';
   paintQuotes();tick();
@@ -360,9 +364,10 @@ function route(){
     if(hash==='invite'&&/^[1-9][0-9]{0,13}$/.test(id))localStorage.setItem(referralKey,id);
     const saved=localStorage.getItem(referralKey);ref=saved&&/^[1-9][0-9]{0,13}$/.test(saved)?Number(saved):undefined;
   }catch{}
-  screen=hash==='invite'&&id?'play':['play','cup','following','admin','ranks','pool','community','me','player','duels','pass','token','invite','insights'].includes(hash)?hash:'play';
-  focusId=screen==='player'&&/^[0-9]{1,14}$/.test(id)?Number(id):undefined;
+  screen=hash==='invite'&&id?'play':['play','cup','following','admin','ranks','pool','community','me','player','room','duels','pass','token','invite','insights'].includes(hash)?hash:'play';
+  focusId=['player','room'].includes(screen)&&/^[1-9][0-9]{0,13}$/.test(id)?Number(id):undefined;
   $('hero').hidden=screen!=='play';
+  if(screen!=='room'||focusId)studio.clear();
   document.documentElement.dataset.page=screen;
   if(data)render();
 }
@@ -373,7 +378,7 @@ function settings(){
     '<hr><h3>Keep your progress</h3><p>'+(data.registered?'Save your private recovery code before clearing site data. Anyone with it can use your profile.':'Save your name or make a prediction to get a recovery code.')+'</p>'+
     '<div class="actions">'+(data.registered?btn('reveal','Show recovery code','','soft'):'')+btn('recover','Restore profile')+'</div><hr>'+
     (me.verified?pill('✓ Solana wallet linked','live'):'<h3>Optional wallet link</h3><p>Sign one message to link one wallet to this profile. Linking is permanent. No transaction, payment or balance check. Keep your recovery code for sign-in.</p><div class="actions">'+btn('wallet','Phantom','Phantom','soft')+btn('wallet','Solflare','Solflare','soft')+'</div>')+
-    '<hr><a href="#me">Full profile &amp; prediction history →</a>');
+    '<hr><a href="#room">My room →</a><br><a href="#me">Full profile &amp; prediction history →</a>');
 }
 function help(){
   show('How to play','<img class="helpArt" width="460" height="128" src="./arena/night.jpg" alt=""><h3>World events, esports and sports</h3><p>Choose a category and open Rules &amp; source to see what counts. A correct event earns 50 XP or 100 XP for the Daily Challenge. These events are separate from crypto quests and pool shares. A void event has no effect on your score.</p><h3>1. Choose a crypto round</h3><p>Choose a coin or use the grid button to compare all predictions. Pick Yes if you think the next Coinbase opening price will be above the target. A tie counts as No. Times use UTC.</p>'+
@@ -483,6 +488,25 @@ async function onSocial(t,v){
 }
 
 async function act(t,v){
+ if(t==='studio'){
+   check(screen==='room'&&a,'Open your room to edit.');
+   const visiting=focusId&&focusId!==me.id;
+   if(v.startsWith('share:')){
+     const id=visiting?a.visit?.id:me.id;
+     check(id&&(!visiting||id===focusId),'Save your room first.');
+     return copied(baseURL+'#room/'+id,'Room link copied.');
+   }
+   check(!visiting,'Only the owner can change this room.');
+   if(v.startsWith('save:')){
+     const response=await request(studio.payload());
+     check(response.arena?.studio?.design===studio.payload().value,'Save unavailable. Retry.');
+     studio.saved();accept(response);toast('Room saved.');return;
+   }
+   studio.edit(v,me,a.studio);
+   $('screen').innerHTML=studio.display(a,me,focusId);
+   $('screen').querySelector('[data-do="studio"][data-val="'+v+'"]')?.focus({preventScroll:true});
+   return;
+ }
  if(await onSocial(t,v))return;
  switch(t){
  case 'more':more();break;
@@ -524,6 +548,7 @@ async function act(t,v){
    break;
  }
  case 'play':{
+   if(screen!=='play'){location.hash='play';break}
    if(data&&category!=='crypto'){
      if(eventFilter==='results'||eventFilter==='mine'){eventFilter='all';render()}
      $('screen').scrollIntoView({block:'start',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
@@ -602,7 +627,7 @@ window.addEventListener('hashchange',()=>{
  const oldScreen=screen,oldCategory=category;
  close();route();
  if(oldScreen!=='play'||screen!=='play'||oldCategory===category)window.scrollTo(0,0);
- if(focusId||room||screen==='admin'||screen==='me'||category!=='crypto'||Date.now()>nextRefresh-40000)nextRefresh=0;
+ if(focusId||room||screen==='room'||screen==='admin'||screen==='me'||category!=='crypto'||Date.now()>nextRefresh-40000)nextRefresh=0;
 });
 window.addEventListener('storage',e=>{if(!e.key||e.key===slot)location.reload()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)nextRefresh=0});
