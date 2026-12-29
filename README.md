@@ -110,3 +110,12 @@ The prototype under `chain/` targets an isolated local validator with Anchor 0.3
 ## Before real funds
 
 This is a test league. Guest profiles can be recreated, and a person may own multiple wallets. Before any paid competition, address multi-account abuse, wallet ownership at the cut-off, disputes, prize eligibility, applicable jurisdiction and compliance, and unclaimed guest rewards. Independently reconcile fees and review result integrity. Test the PostgreSQL path, wallet providers, Pyth and Pump against real fixtures. Compile, test on a local validator, and independently review the program, custody, authorization, execution and transaction reconciliation before considering any live transfers.
+
+## Orbi · Oracle's mascot
+
+Orbi is the keeper of the observatory. Keep the violet hood folded to the viewer's left, a mint four-point star on the viewer's right, two mint capsule eyes inside a dark face, and a pink scarf held by a round gold clasp. The ball is a prop. Player cloaks can vary in the room.
+
+- Use `arena/mark.svg` in navigation and in browser tabs. The eyes and star are enlarged for small sizes.
+- Use the square `arena/orbi-512.png` for profile pictures. The default avatar uses `arena/orbi-192.png` and retains the original seer ID.
+- Use `arena/orbi.png` for the transparent character and `arena/orbi-cover.jpg` for the 3:1 banner. Equipped season banners take priority.
+- Open **Meet Orbi** from the arena footer for the downloadable artwork.

@@ -8,14 +8,15 @@ export function score(p){
 }
 export function portrait(index=0,look=0){
  const i=Number(index)%8;
+ if(i===0)return '<img class="pixelFace orbiAvatar" src="./arena/orbi-192.png" width="48" height="48" alt="Orbi">';
  const shapes=[
- 'M3 6h2V4h6v2h2v6h-2v2H5v-2H3zM6 2h4v2H6z','M2 2h2v2h2v1h4V4h2V2h2v10h-2v2H4v-2H2z',
+ null,'M2 2h2v2h2v1h4V4h2V2h2v10h-2v2H4v-2H2z',
  'M3 4h2V2h6v2h2v10l-2-2-3 2-3-2-2 2z','M2 5h3V3h6v2h3v7H2zM7 1h2v2H7zM4 12h3v2H4zm5 0h3v2H9z',
  'M1 4h3v2h2V4h4v2h2V4h3v5h-2v3h-2v2H5v-2H3V9H1z','M2 6h2V3h2V2h4v1h2v3h2v6h-2v2H4v-2H2z',
  'M2 5h2V2h2v3h4V2h2v3h2v6h-2v3H4v-3H2z','M2 7h1V5h2V3h6v2h2v2h1v6H2zM6 1h4v2H6z'];
  const colors=['#713cff','#e26627','#8658d7','#1677c1','#ce3487','#187755','#ae4ccf','#a76d00'];
  const dark='#21183d',accent=look?colors[(Math.ceil(look/5)+i)%8]:colors[i];
- return `<svg class="pixelFace" role="img" aria-label="${['Seer','Fox','Ghost','Robot','Bat','Frog','Cat','Star'][i]}" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="${dark}" d="${shapes[i]}" transform="translate(0 1)"/><path fill="${accent}" d="${shapes[i]}"/><path fill="${i===5?'#aeffc0':'#fff'}" d="M4 7h3v3H4zm5 0h3v3H9z"/><path fill="${dark}" d="M5 8h2v2H5zm4 0h2v2H9zM7 11h2v1H7z"/><path fill="#ffffffab" d="M6 5h3v1H6z"/><path fill="${i%2?'#fce174':'#60ffd4'}" d="M3 10h2v1H3zm8 0h2v1h-2z"/></svg>`;
+ return `<svg class="pixelFace" role="img" aria-label="${['Orbi','Fox','Ghost','Robot','Bat','Frog','Cat','Star'][i]}" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="${dark}" d="${shapes[i]}" transform="translate(0 1)"/><path fill="${accent}" d="${shapes[i]}"/><path fill="${i===5?'#aeffc0':'#fff'}" d="M4 7h3v3H4zm5 0h3v3H9z"/><path fill="${dark}" d="M5 8h2v2H5zm4 0h2v2H9zM7 11h2v1H7z"/><path fill="#ffffffab" d="M6 5h3v1H6z"/><path fill="${i%2?'#fce174':'#60ffd4'}" d="M3 10h2v1H3zm8 0h2v1h-2z"/></svg>`;
 }
 export function trend(fixtures,time){
  return fixtures.filter(e=>!e.outcome&&e.lock>time)

@@ -12,17 +12,18 @@
 if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('./classic.html'+location.search+location.hash);
 </script>
 <link rel="manifest" href="./oracle.webmanifest">
-<link rel="apple-touch-icon" href="./arena/oracle-192.png">
-<link rel="icon" href="./arena/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./arena/orbi-192.png">
+<link rel="icon" href="./arena/mark.svg?v=orbi1" type="image/svg+xml">
 <link rel="preload" href="./arena/dm-sans.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="./arena/style.css?v=league20">
 <link rel="stylesheet" href="./arena/orbit.css?v=studio3">
 <link rel="stylesheet" href="./arena/room.css?v=studio3">
+<link rel="stylesheet" href="./arena/orbi.css?v=orbi1">
 </head>
 <body>
 <header>
   <div class="wrap bar">
-    <a class="logo" href="#play" aria-label="Oracle home"><img src="./arena/mark.svg" width="38" height="38" alt="">oracle<span>.</span></a>
+    <a class="logo" href="#play" aria-label="Oracle home"><img src="./arena/mark.svg?v=orbi1" width="38" height="38" alt="">oracle<span>.</span></a>
     <nav aria-label="Main">
       <a href="#play" data-tab="play" class="active"><svg class="icon i-arena" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16M7 14l5-5 3 3 6-7M16 5h5v5"/></svg>Arena</a>
       <a href="#duels" data-tab="duels"><svg class="icon i-duels" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l4 .5L19 16l-3 3L3.5 7zM14 21l7-7M18 18l3 3M14.5 8l4.5-4.5L22 3l-.5 4-4 4M4 15l5 5M3 21l3.5-3.5M6 17l3-3"/></svg>Duels</a>
@@ -46,6 +47,7 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
   <section id="hero" aria-label="Prediction Arena">
     <div class="horizon" aria-hidden="true"><canvas id="sky"></canvas></div>
     <div class="launch">
+      <button type="button" class="meetOrbi" aria-label="Meet Orbi" title="Meet Orbi" data-do="orbi"><img src="./arena/orbi.png" width="132" height="132" alt="" fetchpriority="low"></button>
       <h1>Predict the <span>next move.</span></h1>
       <div class="pulse">
         <span id="online"></span>
@@ -68,6 +70,7 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
   <footer>
     <div>Oracle <b>·</b> Free to play <b>·</b> Simulated SOL only</div>
     <div class="footlinks"><button class="link" data-do="play">Play now</button><a href="./rewards/index.html?practice">Practice</a><a href="./classic.html">Journal &amp; Battles</a>
+      <button class="link" data-do="orbi">Meet Orbi</button>
       <span>Socials</span><a href="https://x.com/oracletechsol" target="_blank" rel="noopener noreferrer">@oracletechsol <svg class="icon i-up" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
   </footer>
 </main>
@@ -76,5 +79,5 @@ if(/^#(?:(play|room|id)=|[a-f\d]{64}$)/i.test(location.hash))location.replace('.
   <div id="detail"></div><p id="problem" role="alert" hidden></p>
 </dialog>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="./arena/app.mjs?v=studio3"></script>
+<script type="module" src="./arena/app.mjs?v=orbi1"></script>
 </body></html>

@@ -1,14 +1,14 @@
-import {portrait,statsPanel,championships,following,socialStrip,conversation,communityBoard,moderation,proposalForm,resolutionForm,buttonIcon,trend} from './social.mjs?v=league20';
+import {portrait,statsPanel,championships,following,socialStrip,conversation,communityBoard,moderation,proposalForm,resolutionForm,buttonIcon,trend} from './social.mjs?v=orbi1';
 import {createStudio,roomPreview} from './room.mjs?v=studio3';
 import {install} from './install.mjs?v=league20';
 import {landscape} from './sky.mjs?v=studio1';
 import {channelLinks,eventBoard,eventDialog,eventHistory,refreshLocks} from './events.mjs?v=league20';
 import {icon,coin} from './art.mjs';
 import {watchQuotes,paintQuotes} from './ticker.mjs?v=wave1';
-import {buildHub,questRows,styleFor,styledFace,level} from './progress.mjs?v=league20';
+import {buildHub,questRows,styleFor,styledFace,level} from './progress.mjs?v=orbi1';
 import {duelsPage,duelForm} from './duels.mjs?v=orbit1';
 import {observe,inbox} from './alerts.mjs?v=league20';
-import {shareCard,saveCard,shareImage} from './share.mjs?v=league20';
+import {shareCard,saveCard,shareImage} from './share.mjs?v=orbi1';
 import {rank,stats,badges,tiers,modes,fmt,coins,esc,stamp,clock,avatar,rounds,medal} from './model.mjs';
 const $=id=>document.getElementById(id);
 const url=document.documentElement.dataset.league;
@@ -279,10 +279,11 @@ function leaders(){
 function profile(p,mine=false){
   if(!p)return empty('This profile is unavailable.');
   p={...stats,...p};
-  const info=statsFor(p),r=rank(p.points);
+  const info=statsFor(p),r=rank(p.points),style=styleFor(p.look);
+  const cover=style.step>=2?'':'<img class="orbiCover" src="./arena/orbi-cover.jpg" width="1500" height="500" alt="Oracle · Predict the next move.">';
   return title(mine?'My profile':'Player profile','Season Zero · '+(p.member?'Predictor #'+p.member:'Join a round to rank'),mine?btn('account','Edit profile','','primary'):'<a href="#ranks">← Leaderboard</a>')+
-   '<div class="panel profileBanner '+(styleFor(p.look).step>=2?styleFor(p.look).css:'')+'"><div class="line"><div class="person big">'+styledFace(p)+'<div><h2>@'+esc(p.alias)+linked(p)+'</h2><p>'+(styleFor(p.look).step>=3?styleFor(p.look).title+' · ':'')+r.name+' · '+fmt(p.points)+' XP</p></div></div>'+
-    (p.position?'<div class="actions">'+(mine?'<a class="soft" href="#pass">Season Pass</a>':btn('duel','Challenge',p.id,'primary'))+btn('copy','Copy profile link',p.id,'soft')+(mine&&p.wins?btn('share','Share on X','','primary'):'')+'</div>':'')+'</div>'+
+   '<div class="panel profileBanner '+(cover?'withOrbi':style.css)+'"><div class="profileTop"><div class="line"><div class="person big">'+styledFace(p)+'<div><h2>@'+esc(p.alias)+linked(p)+'</h2><p>'+(style.step>=3?style.title+' · ':'')+r.name+' · '+fmt(p.points)+' XP</p></div></div>'+
+    (p.position?'<div class="actions">'+(mine?'<a class="soft" href="#pass">Season Pass</a>':btn('duel','Challenge',p.id,'primary'))+btn('copy','Copy profile link',p.id,'soft')+(mine&&p.wins?btn('share','Share on X','','primary'):'')+'</div>':'')+'</div>'+cover+'</div>'+
     '<div class="numbers">'+label('Global rank',p.position?'#'+p.position:'—')+label('Win rate',info.rate)+label('Wins',p.wins)+label('Losses',p.played-p.wins)+label('Win streak',p.streak)+label('Best streak',p.best)+'</div>'+
     meter(r.pct)+'<p>'+(r.next?fmt(r.next.min-p.points)+' XP to '+r.next.name:'Highest rank achieved')+'</p></div>'+
     roomPreview(p,mine)+statsPanel(p,a.hub||{},mine,btn)+
@@ -380,8 +381,19 @@ function settings(){
     (me.verified?pill('✓ Solana wallet linked','live'):'<h3>Optional wallet link</h3><p>Sign one message to link one wallet to this profile. Linking is permanent. No transaction, payment or balance check. Keep your recovery code for sign-in.</p><div class="actions">'+btn('wallet','Phantom','Phantom','soft')+btn('wallet','Solflare','Solflare','soft')+'</div>')+
     '<hr><a href="#room">My room →</a><br><a href="#me">Full profile &amp; prediction history →</a>');
 }
+function meetOrbi(){
+  show('Meet Orbi',
+   '<div class="orbiSky"><img src="./arena/orbi.png" width="192" height="192" alt="Orbi wearing a violet hood and holding a glowing crystal ball"></div>'+
+   '<p>Orbi is the keeper of the Oracle observatory. Spot the mint star on the hood when you visit your room. Your picks unlock new cloaks, companions and treasures.</p>'+
+   '<div class="actions"><a class="primary" href="#room">My room →</a>'+btn('help','How to play','','soft')+'</div>'+
+   '<h3>Get the artwork</h3><div class="orbiDownloads">'+
+   '<a href="./arena/orbi-512.png" download="Oracle-avatar.png">Avatar</a>'+
+   '<a href="./arena/orbi-cover.jpg" download="Oracle-header.jpg">Cover</a>'+
+   '<a href="./arena/orbi.png" download="Orbi.png">Mascot</a>'+
+   '<a href="./arena/mark.svg?v=orbi1" download="Orbi.svg">Logo</a></div>');
+}
 function help(){
-  show('How to play','<img class="helpArt" width="460" height="128" src="./arena/night.jpg" alt=""><h3>World events, esports and sports</h3><p>Choose a category and open Rules &amp; source to see what counts. A correct event earns 50 XP or 100 XP for the Daily Challenge. These events are separate from crypto quests and pool shares. A void event has no effect on your score.</p><h3>1. Choose a crypto round</h3><p>Choose a coin or use the grid button to compare all predictions. Pick Yes if you think the next Coinbase opening price will be above the target. A tie counts as No. Times use UTC.</p>'+
+  show('How to play','<button class="orbiIntro" data-do="orbi"><img src="./arena/orbi.png" width="76" height="76" alt="">Meet Orbi →</button><h3>World events, esports and sports</h3><p>Choose a category and open Rules &amp; source to see what counts. A correct event earns 50 XP or 100 XP for the Daily Challenge. These events are separate from crypto quests and pool shares. A void event has no effect on your score.</p><h3>1. Choose a crypto round</h3><p>Choose a coin or use the grid button to compare all predictions. Pick Yes if you think the next Coinbase opening price will be above the target. A tie counts as No. Times use UTC.</p>'+
    Object.values(modes).map(m=>line(m.name+' · '+m.duration+'<small>Locks after '+m.locks+'</small>',m.xp+' XP')).join('')+
    '<h3>2. Seal your choice</h3><p>One answer per question. You can see the vote split after sealing. Crypto answers become public under your alias after settlement. Event picks stay in your private history.</p>'+
    '<h3>3. Earn XP</h3><p>A correct call adds XP to your Season Zero rank. Crypto calls settle automatically, with a delay if prices are unavailable. Streaks count consecutive correct answers in settlement order.</p>'+
@@ -527,6 +539,7 @@ async function act(t,v){
    toast(t==='createNow'?'Duel created. Your picks are sealed.':'Challenge accepted.');break;
  }
  case 'close':close();break;
+ case 'orbi':meetOrbi();break;
  case 'help':help();break;
  case 'retry':accept(await request());break;
  case 'account':settings();break;
@@ -617,7 +630,7 @@ document.addEventListener('click',e=>{
  if(e.target.closest('a.logo')&&screen==='play')window.scrollTo(0,0);
  if(button){
    const {do:action,val=''}=button.dataset;
-   if(busy&&(['more','theme','alerts','help','close','account','feed','play'].includes(action)||data&&['instrument','layout'].includes(action)))act(action,val).catch(issue);
+   if(busy&&(['more','theme','alerts','help','orbi','close','account','feed','play'].includes(action)||data&&['instrument','layout'].includes(action)))act(action,val).catch(issue);
    else run(()=>act(action,val));
  }
  if(e.target.closest('a[href^="#"]')&&$('modal').open)close();

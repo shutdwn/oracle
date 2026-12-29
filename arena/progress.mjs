@@ -1,4 +1,4 @@
-import {portrait} from './social.mjs?v=league20';
+import {portrait} from './social.mjs?v=orbi1';
 import {coin,icon} from './art.mjs';
 import {esc,stamp,fmt,avatar,rank} from './model.mjs';
 

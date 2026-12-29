@@ -11,8 +11,10 @@ export async function shareCard(p,win,link){
  const text=(s,x,y,n,col='#ffffff',max=1080)=>{
   c.font='800 '+n+'px system-ui,sans-serif';c.fillStyle=col;c.fillText(s,x,y,max);
  };
- const img=new Image();img.src=new URL('./orb.svg',import.meta.url).href;
- await img.decode();c.drawImage(img,645,10,555,420);
+ const img=new Image();img.src=new URL('./orbi.png',import.meta.url).href;
+ await img.decode();
+ const h=win?.series?352:386,w=h*img.naturalWidth/img.naturalHeight;
+ c.drawImage(img,937-w/2,10,w,h);
  text('oracle.',65,86,54);text('SEASON ZERO',280,80,26,'#6bffda');
  text('@'+p.alias,65,192,44,'#dbc9ff',600);
  const result=win?.series?win.series+'  +'+win.xp+' XP':win?modes[win.mode].name+' · '+win.asset+'  +'+win.xp+' XP':rank(p.points).name+' · '+fmt(p.points)+' XP';
@@ -20,7 +22,7 @@ export async function shareCard(p,win,link){
  text(result,65,352,48,'#70ffda',660);
  if(win?.series)text(win.question,65,393,24,'#ffffff',1040);
  c.fillStyle='#ffffff24';c.fillRect(65,409,1070,2);
- [[rank(p.points).name,'RANK'],['#'+p.position,'GLOBAL'],[Math.round(100*p.wins/p.played)+'%','ACCURACY'],[p.best,'BEST STREAK']].forEach(([n,label],i)=>{
+ [[rank(p.points).name,'RANK'],['#'+p.position,'GLOBAL'],[p.played?Math.round(100*p.wins/p.played)+'%':'—','ACCURACY'],[p.best,'BEST STREAK']].forEach(([n,label],i)=>{
    text(label,65+280*i,473,21,'#ddccff');text(String(n),65+280*i,528,41);
  });
  text('shutdwn.github.io/oracle/  ·  Free to play  ·  Simulated rewards',65,592,23,'#ecdfff');
