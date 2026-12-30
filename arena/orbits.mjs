@@ -18,9 +18,10 @@ export function section(screen,hash){
    page:screen==='picks'&&/^[0-9]{1,5}$/.test(n)?Number(n):0,
    beat:screen==='beat'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(tab)?tab:undefined};
 }
-export function chapter(category){
+export function chapter(category,filter){
+ const topic=category==='trending'&&({live:'Live Events',saved:'Watchlist',results:'Results'})[filter];
  const content={trending:['Trending','Explore the most played questions.'],sports:['Esports & Sports','From the ice to the arena.'],world:['Global Events','Make your call on the world stage.']}[category];
- return content?`<section class="chapter ${category}"><div><h2>${content[0]}</h2><p>${content[1]}</p></div><i aria-hidden="true"></i></section>`:'';
+ return content?`<section class="chapter ${category}"><div><small>${category==='trending'&&filter==='all'?'Most picks first':'XP only'} · UTC</small><h2>${topic||content[0]}</h2><p>${topic?'':content[1]}</p></div><i aria-hidden="true"></i></section>`:'';
 }
 export function historicalLine(r){
  const points=r.chart.concat(r.finish==null?[]:[r.finish]);
@@ -43,7 +44,7 @@ export function challengePage(game){
  const score=plays.filter(p=>p.choice&&p.choice===p.correct).length;
  const progress=Array.from({length:5},(_,i)=>{const o=plays[i];return `<i class="${o?.finish!=null?o.choice===o.correct?'won':'lost':o?'going':''}"></i>`}).join('');
  const top=`<div class="line"><a href="#play">← Arena</a><small>New charts in ${timer(reset,'Refreshing…')}</small></div>`;
- if(!r)return `<div class="timeTrial">${top}<section class="challengeStart"><i aria-hidden="true"></i><div><small>DAILY GAME &nbsp; ✦ &nbsp; 01 — 05</small><h1>Orbi Challenge</h1><p>Five real charts. Ten seconds each. Can you predict the next 15 minutes?</p>
+ if(!r)return `<div class="timeTrial">${top}<section class="challengeStart"><i aria-hidden="true"></i><div><small>DAILY &nbsp; ✦ &nbsp; 5 CHARTS</small><h1>Orbi Challenge</h1><p>Five real charts. Ten seconds each. Can you predict the next 15 minutes?</p>
  ${action('beginChart','Start challenge →',1,'primary')}</div></section>
  <div class="panel timeRules"><h3>How to play</h3><p>Each chart shows four hours of past Coinbase prices. Pick up or down before the timer runs out. The last move stays hidden until you answer.</p><p>Everyone sees the same five charts today. A timeout counts as a miss. The clock keeps running if you leave.</p><small>One run per UTC day · No XP or reward points</small></div></div>`;
  const result=!r.choice?'Time’s up':r.choice===r.correct?'Correct!':'Missed this one';

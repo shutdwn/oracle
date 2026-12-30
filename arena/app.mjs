@@ -10,8 +10,8 @@ import {duelsPage,duelForm} from './duels.mjs?v=orbit1';
 import {observe,inbox} from './alerts.mjs?v=rise1';
 import {shareCard,saveCard,shareImage} from './share.mjs?v=orbi1';
 import {rank,stats,badges,tiers,modes,fmt,coins,esc,stamp,clock,avatar,rounds,medal} from './model.mjs';
-import {section,chapter,challengePage,tickOrbits,beatButton,pickJournal,beatPage,division,leagueInfo,gallery,wrappedPage} from './orbits.mjs?v=rise1';
-import {drawPost} from './postcard.mjs?v=rise1';
+import {section,chapter,challengePage,tickOrbits,beatButton,pickJournal,beatPage,division,leagueInfo,gallery,wrappedPage} from './orbits.mjs?v=rise2';
+import {drawPost} from './postcard.mjs?v=rise2';
 import {companion} from './companion.mjs?v=rise1';
 const $=id=>document.getElementById(id);
 const url=document.documentElement.dataset.league;
@@ -237,7 +237,7 @@ function assetBar(r){
  }).join('')+'</div>';
 }
 function play(){
- if(category!=='crypto')return chapter(category)+eventBoard(a.fixtures,category,eventFilter,now(),btn,a.hub);
+ if(category!=='crypto')return chapter(category,eventFilter)+eventBoard(a.fixtures,category,eventFilter,now(),btn,a.hub);
  const r=all[mode];
  const other=Object.keys(modes).find(k=>all[k]?.lock>now()&&all[k].events.some(e=>!all[k].votes[e.id]));
  const switcher=Object.entries(modes).map(([k,m])=>
@@ -339,7 +339,10 @@ function render(){
   if($('user').dataset)$('user').dataset.division=division(a.division?.previous);
   $('online').textContent=a.online+' online';
   $('hero').hidden=screen!=='play';
-  $('poolSize').textContent=coins(BigInt(data.round.pool)+BigInt(data.round.carry))+' SOL';
+  const total=BigInt(data.round.pool)+BigInt(data.round.carry);
+  const compact=(total+5000000n)/10000000n*10000000n;
+  $('poolSize').textContent=(compact===total?'':'≈')+coins(compact)+' SOL';
+  $('poolSize').title=coins(total)+' simulated SOL';
   $('channels').innerHTML=channelLinks(category);
   $('summary').innerHTML=profileSummary();
   strip();

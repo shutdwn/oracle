@@ -24,6 +24,11 @@ header nav a{white-space:nowrap}
 .sports>i{background-position:100% 0}
 .trending>i{background-position:0 100%}
 .chapter h2{font-size:clamp(1.45rem,3vw,2.18rem)}
+.chapter small{color:#85f8dc;font-weight:700;letter-spacing:.065em;display:block;margin-bottom:7px;font-size:.76rem}
+.chapter+section .eventHead>div:first-child{display:none}
+.chapter+section .panel.eventHead{box-shadow:none;border:0;background:transparent;justify-content:center;margin:4px 0 var(--gap);padding:0}
+.chapter+section .eventFilters{width:min(100%,580px);border:1px solid var(--line);background:var(--glass)}
+.chapter+section .eventFilters button{flex:1 1 auto}
 .chapter p,.challengeStart p,.weeklyPoster p{color:#e0d7fa;margin:6px 0 0}
 .timeTrial,.weeklyPoster,.wrapInfo,.headToHead{width:min(100%,764px);margin:0 auto}
 .timeTrial{margin-top:8px}
@@ -135,7 +140,7 @@ h2.division:before{content:"";display:inline-block;width:.75em;height:.75em;rota
  .challengeStart{padding:25px 20px}
  .challengeStart>i{height:auto;width:68%;mask-image:linear-gradient(90deg,transparent,#000 55%),linear-gradient(180deg,#000 70%,transparent);mask-composite:intersect;inset:0 0 auto auto}
  .challengeStart>div{width:100%}
- .challengeStart h1{max-width:54%;font-size:clamp(2rem,7.7vw,2.6rem);text-wrap:balance}
+ .challengeStart h1{max-width:61%;font-size:clamp(2rem,7.7vw,2.6rem);text-wrap:balance}
  .challengeStart p{font-size:.96rem;max-width:62%}
  .challengeStart small{font-size:.66rem}
  .timeCard h2{font-size:1.33rem}
@@ -174,11 +179,18 @@ h2.division:before{content:"";display:inline-block;width:.75em;height:.75em;rota
  .pulse .potLink i,.dailyGo .icon{display:none}
  .dailyGo{padding-inline:9px}
  .timeTrial>.line{gap:5px}
- .pickTabs a{font-size:.7rem;padding:8px 4px}
+ .pickTabs a{font-size:.74rem;padding:10px 5px}
+ .challengeStart{padding:22px 17px}
+ .challengeStart h1{font-size:clamp(1.65rem,8.3vw,2rem);max-width:64%;margin-top:12px}
+ .challengeStart small{font-size:.61rem}
+ .chapter small{font-size:.66rem}
+ .chapter>div{max-width:62%}
+ .pulse .potLink{font-size:.69rem;padding:6px}
+ #hero .pulse{gap:5px}
  .timeCard h2{font-size:1.19rem}
  .weeklyPoster{padding:19px}
  .weeklyPoster>div:first-child{min-height:130px}
- .chapter>i{height:90%;top:5%}
+ .chapter>i{height:95%;top:2.5%}
  .chapter h2{font-size:1.18rem}
  .gallery .actions{flex-wrap:wrap}
 }

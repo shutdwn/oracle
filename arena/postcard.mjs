@@ -1,4 +1,4 @@
-import {wrapData} from './orbits.mjs?v=rise1';
+import {wrapData} from './orbits.mjs?v=rise2';
 import {stamp} from './model.mjs';
 export function postcard(kind,a,me,base){
  const alias='@'+me.alias;

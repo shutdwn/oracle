@@ -49,6 +49,13 @@ test('arena renders all modes, seals exactly one forecast and shows the private 
   const {action,key}=JSON.parse(options.body);
   assert.equal(key,dataStore.get('oracle.league.device.v1'));
   actions.push(action);
+  if(action.panel==='challenge'){
+   let game=payload.arena.challenge??={day:'2026-12-30',reset:end,plays:[]};
+   if(action.op==='beginChart')game.plays.push({slot:Number(action.value),asset:'SOL',until:start+10000,chart:Array(17).fill(100)});
+   if(action.op==='answerChart')Object.assign(game.plays.at(-1),{choice:action.side,correct:'up',stats:[1,1],time:start,finish:110});
+  }
+  if(action.panel==='picks')payload.arena.journal={filter:action.filter,analytics:[],links:[],total:0,page:0,rows:[]};
+  if(action.panel==='wrapped')payload.arena.wrapped={start,end,won:3,total:5,xp:40,streak:2,place:1,entrants:2,prior:action.filter==='last'};
   if(action.type==='social'&&action.op==='decorate'){
    payload.arena.studio={id:1,alias:'Pilot',rev:action.rev+1,design:action.value};
   }
@@ -129,6 +136,16 @@ test('arena renders all modes, seals exactly one forecast and shows the private 
  await click('theme');assert.equal(dataStore.get('oracle.theme'),'dark');
  await click('theme');assert.equal(dataStore.get('oracle.theme'),'light');
  await click('alerts');assert.match(dom('detail').innerHTML,/Early Predictor/);
+ await click('close');
+ go('challenge');await flush();assert.match(page(),/Start challenge/);
+ for(let i=1;i<=5;i++){
+  await click('beginChart',String(i));assert.match(page(),/answerChart/);
+  await click('answerChart',i+':up');assert.match(page(),/Correct!/);
+ }
+ assert.match(page(),/Perfect run/);
+ go('picks');await flush();assert.match(page(),/No picks waiting for results/);
+ go('picks/analytics');await flush();assert.match(page(),/All time/);
+ go('wrapped/last');await flush();assert.match(page(),/60%/);
  assert.ok(actions.every(x=>x.season==='zero'));
 });
 
