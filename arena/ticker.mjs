@@ -96,7 +96,13 @@ export function paintQuotes(){
  for(const box of document.querySelectorAll('[data-quote]')){
   const {quote:asset,target,choice}=box.dataset;
   const markup=quote(asset,prices?.[asset],+target,choice?{side:choice}:null,now,box.classList.contains('expanded'));
-  if(box.lastPaint!==markup){box.innerHTML=markup;box.lastPaint=markup;if(box.inspectAt!=null)inspectChart(box,box.inspectAt)}
+  if(box.lastPaint!==markup){
+    const before=box.querySelector('.spot strong')?.textContent;
+    box.innerHTML=markup;box.lastPaint=markup;
+    const price=box.querySelector('.spot strong');
+    if(before&&price&&before!==price.textContent)price.classList.add('quoteMoved');
+    if(!before)box.classList.add('traceReady');
+    if(box.inspectAt!=null)inspectChart(box,box.inspectAt)}
  }
 }
 export function watchQuotes(getState){

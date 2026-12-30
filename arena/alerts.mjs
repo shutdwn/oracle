@@ -31,6 +31,8 @@ export function observe(a,p,rounds,t){
  if(baseline&&rank(p.points).name!==rank(baseline.points).name)record('tier'+rank(p.points).name,'New rank · '+rank(p.points).name,'me');
  if(a.tasks?.xp)record('quest'+a.tasks.d+'-'+a.tasks.xp,'Daily quest XP · '+a.tasks.xp,'pass');
  if(a.refs?.qualified)record('ref'+a.refs.qualified,'Qualified referrals · '+a.refs.qualified+' (+'+a.refs.qualified*50+' XP)','invite');
+ if(baseline?.reset&&a.division?.reset>baseline.reset&&p.played>0)
+   record('wrap'+a.division.reset,'Your weekly Oracle Wrapped is ready','wrapped/last');
  const flash=rounds.flash?.start||baseline?.flash;
  if(baseline?.flash&&flash>baseline.flash)record('flash'+flash,'A new Flash round is open','play');
  for(const e of a.fixtures||[]){
@@ -43,7 +45,7 @@ export function observe(a,p,rounds,t){
  const fresh=items.filter(x=>!history.some(y=>y.key===x.key));
  const gain=baseline?p.points-baseline.points:0;
  if(gain>0)celebrate(gain,Math.min(30,Math.floor(p.points/100))>Math.floor(baseline.points/100)?Math.min(30,Math.floor(p.points/100)):0);
- baseline={position:p.position,points:p.points,flash,follow:Object.fromEntries((a.hub?.following||[]).map(f=>[f.id,f.points]))};
+ baseline={reset:a.division?.reset,position:p.position,points:p.points,flash,follow:Object.fromEntries((a.hub?.following||[]).map(f=>[f.id,f.points]))};
  history=[...fresh,...history].slice(0,50);count=Math.min(50,count+fresh.length);
  save();drawBadge();
 }

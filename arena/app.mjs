@@ -1,15 +1,18 @@
 import {portrait,statsPanel,championships,following,socialStrip,conversation,communityBoard,moderation,proposalForm,resolutionForm,buttonIcon,trend} from './social.mjs?v=orbi1';
-import {createStudio,roomPreview} from './room.mjs?v=studio3';
+import {createStudio,roomPreview} from './room.mjs?v=rise1';
 import {install} from './install.mjs?v=league20';
 import {landscape} from './sky.mjs?v=studio1';
 import {channelLinks,eventBoard,eventDialog,eventHistory,refreshLocks} from './events.mjs?v=league20';
 import {icon,coin} from './art.mjs';
-import {watchQuotes,paintQuotes} from './ticker.mjs?v=wave1';
+import {watchQuotes,paintQuotes} from './ticker.mjs?v=rise1';
 import {buildHub,questRows,styleFor,styledFace,level} from './progress.mjs?v=orbi1';
 import {duelsPage,duelForm} from './duels.mjs?v=orbit1';
-import {observe,inbox} from './alerts.mjs?v=league20';
+import {observe,inbox} from './alerts.mjs?v=rise1';
 import {shareCard,saveCard,shareImage} from './share.mjs?v=orbi1';
 import {rank,stats,badges,tiers,modes,fmt,coins,esc,stamp,clock,avatar,rounds,medal} from './model.mjs';
+import {section,chapter,challengePage,tickOrbits,beatButton,pickJournal,beatPage,division,leagueInfo,gallery,wrappedPage} from './orbits.mjs?v=rise1';
+import {drawPost} from './postcard.mjs?v=rise1';
+import {companion} from './companion.mjs?v=rise1';
 const $=id=>document.getElementById(id);
 const url=document.documentElement.dataset.league;
 const slot='oracle.league.device.v1';
@@ -34,7 +37,8 @@ const now=()=>Date.now()+offset;
 const tools={btn,title,label,line,empty,player,pill,meter};
 const hub=buildHub(tools);
 const studio=createStudio();
-let category='crypto',eventFilter='all';
+let category='crypto',eventFilter='all',panel={},chartCheck=0;
+const orbi=companion(document.querySelector?.('.meetOrbi'));
 let room,ref,selected,layout='focus';
 try{if(localStorage.getItem('oracle.arenaView')==='grid')layout='grid'}catch{}
 const referralKey='oracle.invite.v1';
@@ -53,7 +57,7 @@ const extras = [
 function more(){
  const links = [
   ...(a?.hub?.admin?[['admin','quests','Event administration']]:[]),
-  ['room','me','My room'],['cup','ranks','Championship & teams'],['play/saved','arena','Watchlist'],['following','community','Following'],
+  ['challenge','arena','Orbi Challenge'],['picks','insights','My Predictions'],['wrapped','pass','Oracle Wrapped'],['room','me','My room'],['cup','ranks','Championship & teams'],['play/saved','arena','Watchlist'],['following','community','Following'],
   ['pass','pass','Season Pass & daily quests'], ['duels','duels','Private duels & PvP'],
   ['community','community','Community'], ['me','me','Profile & history'], ...extras,
   ['./classic.html','clock','Classic & Battles'], ['./rewards/index.html?practice','practice','Practice']
@@ -106,10 +110,12 @@ async function request(action={},id=getKey()){
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),16000);
   try{
-    const response=await fetch(url,{method:'POST',body:json({key:id,action:{type:'state',version:2,season:'zero',focus:focusId,room,ref,...action}}),
+    const sent=Date.now(),view=location.hash;
+    const response=await fetch(url,{method:'POST',body:json({key:id,action:{type:'state',version:2,season:'zero',focus:focusId,room,ref,...panel,...action}}),
       headers:{'Content-Type':'application/json'},signal:controller.signal,credentials:'omit',cache:'no-store',redirect:'error'});
     const result=await response.json();
     check(response.ok,result.error||'League unavailable. Try again.');
+    if(result.arena){result.view=view;result.travel=Math.max(0,(Date.now()-sent)/2)}
     return result;
   }catch(e){
     if(e instanceof TypeError||e.name==='AbortError'||e instanceof SyntaxError)throw Error('No connection to the arena. Check your connection and try again.');
@@ -135,16 +141,18 @@ function issue(e){
 }
 function accept(result){
   check(result.arena,'New version loading. Please retry.');
-  data=result;a=data.arena;offset=data.now-Date.now();
+  data=result;a=data.arena;offset=data.now+(data.travel||0)-Date.now();
   all=rounds(data);
   me={...stats,alias:data.alias,...a.account,...a.me};
   if(data.registered&&ref)referralReset();
   if(!a.me&&a.bonus)me.points=a.bonus;
+  me.peak=a.division?.peak||0;orbi(me);
   observe(a,me,all,now());
   const open=Object.keys(modes).filter(k=>all[k]?.lock>now());
   if(!mode)mode=open.find(k=>all[k].events.some(e=>!all[k].votes[e.id]))||open[0]||'flash';
   $('error').hidden=true;
-  nextRefresh=Date.now()+(screen==='play'&&category!=='crypto'||screen==='admin'?20000:60000);
+  nextRefresh=Date.now()+(screen==='play'&&category!=='crypto'||['admin','beat','picks'].includes(screen)?20000:60000);
+  if(result.view!==location.hash)nextRefresh=0;
   render();
 }
 function profileSummary(){
@@ -169,6 +177,7 @@ function predict(e,r,focused=false){
  const sealed=vote?`<div class="sentiment">
    <div class="line"><b>${icon('check')} Sealed · ${vote.side==='yes'?'Yes':'No'}</b><small>${vote.total} ${vote.total===1?'vote':'votes'}</small></div>
    ${meter(pct)}<div class="line"><small>Yes ${pct}%</small><small>No ${100-pct}%</small></div>
+   ${locked?'':beatButton(mode+':'+r.start+':'+e.id)}
  </div>`:'';
  const actions=sealed||(locked?'<div class="locked">'+icon('clock')+' Entries closed</div>':'<div class="actions choices">'+act('yes')+act('no')+'</div>');
  if(focused){
@@ -228,7 +237,7 @@ function assetBar(r){
  }).join('')+'</div>';
 }
 function play(){
- if(category!=='crypto')return eventBoard(a.fixtures,category,eventFilter,now(),btn,a.hub);
+ if(category!=='crypto')return chapter(category)+eventBoard(a.fixtures,category,eventFilter,now(),btn,a.hub);
  const r=all[mode];
  const other=Object.keys(modes).find(k=>all[k]?.lock>now()&&all[k].events.some(e=>!all[k].votes[e.id]));
  const switcher=Object.entries(modes).map(([k,m])=>
@@ -280,12 +289,14 @@ function profile(p,mine=false){
   if(!p)return empty('This profile is unavailable.');
   p={...stats,...p};
   const info=statsFor(p),r=rank(p.points),style=styleFor(p.look);
+  const league=division((mine?a.division:a.visitorLeague)?.previous);
   const cover=style.step>=2?'':'<img class="orbiCover" src="./arena/orbi-cover.jpg" width="1500" height="500" alt="Oracle · Predict the next move.">';
   return title(mine?'My profile':'Player profile','Season Zero · '+(p.member?'Predictor #'+p.member:'Join a round to rank'),mine?btn('account','Edit profile','','primary'):'<a href="#ranks">← Leaderboard</a>')+
-   '<div class="panel profileBanner '+(cover?'withOrbi':style.css)+'"><div class="profileTop"><div class="line"><div class="person big">'+styledFace(p)+'<div><h2>@'+esc(p.alias)+linked(p)+'</h2><p>'+(style.step>=3?style.title+' · ':'')+r.name+' · '+fmt(p.points)+' XP</p></div></div>'+
+   '<div class="panel profileBanner '+(cover?'withOrbi':style.css)+'"><div class="profileTop"><div class="line"><div class="person big division '+league+'">'+styledFace(p)+'<div><h2>@'+esc(p.alias)+linked(p)+'</h2><p>'+(style.step>=3?style.title+' · ':'')+r.name+' · '+fmt(p.points)+' XP · <a href="#cup">'+league+'</a></p></div></div>'+
     (p.position?'<div class="actions">'+(mine?'<a class="soft" href="#pass">Season Pass</a>':btn('duel','Challenge',p.id,'primary'))+btn('copy','Copy profile link',p.id,'soft')+(mine&&p.wins?btn('share','Share on X','','primary'):'')+'</div>':'')+'</div>'+cover+'</div>'+
     '<div class="numbers">'+label('Global rank',p.position?'#'+p.position:'—')+label('Win rate',info.rate)+label('Wins',p.wins)+label('Losses',p.played-p.wins)+label('Win streak',p.streak)+label('Best streak',p.best)+'</div>'+
     meter(r.pct)+'<p>'+(r.next?fmt(r.next.min-p.points)+' XP to '+r.next.name:'Highest rank achieved')+'</p></div>'+
+    (mine?'<div class="actions myLinks"><a href="#picks">My Predictions →</a><a href="#wrapped">Oracle Wrapped →</a></div>':'')+
     roomPreview(p,mine)+statsPanel(p,a.hub||{},mine,btn)+
     '<div class="below"><div class="panel"><h3>Achievements</h3>'+badges(p).map(([name,text,done])=>'<div class="row person '+(done?'earned':'dim')+'"><span class="token">'+(done?'✦':'○')+'</span><div><b>'+name+'</b><small>'+text+'</small></div></div>').join('')+'</div>'+
     '<div class="panel"><h3>Ranks</h3>'+tiers.map(([name,n],i)=>line((r.name===name?'● ':'')+name,fmt(n)+' XP')).join('')+'</div></div>'+
@@ -325,6 +336,7 @@ function community(){
 function render(){
   $('user').innerHTML=styledFace(me)+'<b>@'+esc(me.alias)+'</b>'+icon('down');
   $('user').disabled=false;
+  if($('user').dataset)$('user').dataset.division=division(a.division?.previous);
   $('online').textContent=a.online+' online';
   $('hero').hidden=screen!=='play';
   $('poolSize').textContent=coins(BigInt(data.round.pool)+BigInt(data.round.carry))+' SOL';
@@ -337,13 +349,19 @@ function render(){
     n.classList.toggle('active',current);
     if(current)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');
   });
-  $('screen').innerHTML=({play,room:()=>studio.display(a,me,focusId),ranks:leaders,pool,community:()=>communityBoard(a.hub||{},btn)+community(),cup:()=>championships(a.hub||{},me,btn),following:()=>following(a.hub||{}),admin:()=>moderation(a,btn,now()),duels:()=>duelsPage(a,me,now(),room,tools),pass:()=>hub.pass(a,me,now()),token:hub.token,insights:()=>hub.intelligence(a),invite:()=>hub.invite(a,me),me:()=>profile(me,true),player:()=>profile(a.board.find(p=>p.id===focusId)||(a.focus?.id===focusId&&a.focus),me.id===focusId)})[screen]();
+  const needData=['picks','wrapped','challenge','beat'].includes(screen)&&data.view!==location.hash;
+  $('screen').innerHTML=needData?'<div class="empty">Loading…</div>':({play,
+   challenge:()=>challengePage(a.challenge),beat:()=>beatPage(a.beat,panel.beat,now()),
+   wrapped:()=>wrappedPage(a.wrapped,me,panel.filter),picks:()=>pickJournal(a.journal,panel.filter,now()),
+   room:()=>studio.display(a,me,focusId)+gallery(a,me,focusId),ranks:leaders,pool,community:()=>communityBoard(a.hub||{},btn)+community(),cup:()=>leagueInfo(a.division)+championships(a.hub||{},me,btn),following:()=>following(a.hub||{}),admin:()=>moderation(a,btn,now()),duels:()=>duelsPage(a,me,now(),room,tools),pass:()=>hub.pass(a,me,now()),token:hub.token,insights:()=>hub.intelligence(a),invite:()=>hub.invite(a,me),me:()=>profile(me,true),player:()=>profile(a.board.find(p=>p.id===focusId)||(a.focus?.id===focusId&&a.focus),me.id===focusId)})[screen]();
   $('afterRound').hidden=screen!=='play';
   $('afterRound').innerHTML=screen==='play'?socialStrip(a.fixtures||[],a.hub||{},btn,now())+discovery()+afterRound():'';
   paintQuotes();tick();
 }
 function tick(){
   poolCountdown();
+  const over=tickOrbits(now());
+  if(screen==='challenge'&&a.challenge&&(over||now()>=a.challenge.reset)&&Date.now()>chartCheck){chartCheck=Date.now()+4000;nextRefresh=0}
   if(screen==='play'&&category!=='crypto'){
     if(refreshLocks(now()))render();
     return;
@@ -365,7 +383,8 @@ function route(){
     if(hash==='invite'&&/^[1-9][0-9]{0,13}$/.test(id))localStorage.setItem(referralKey,id);
     const saved=localStorage.getItem(referralKey);ref=saved&&/^[1-9][0-9]{0,13}$/.test(saved)?Number(saved):undefined;
   }catch{}
-  screen=hash==='invite'&&id?'play':['play','cup','following','admin','ranks','pool','community','me','player','room','duels','pass','token','invite','insights'].includes(hash)?hash:'play';
+  screen=hash==='invite'&&id?'play':['play','challenge','picks','beat','wrapped','cup','following','admin','ranks','pool','community','me','player','room','duels','pass','token','invite','insights'].includes(hash)?hash:'play';
+  panel=section(screen,location.hash);
   focusId=['player','room'].includes(screen)&&/^[1-9][0-9]{0,13}$/.test(id)?Number(id):undefined;
   $('hero').hidden=screen!=='play';
   if(screen!=='room'||focusId)studio.clear();
@@ -374,7 +393,7 @@ function route(){
 }
 function settings(){
   show('Your profile','<div class="line"><a class="player" href="#me">'+face(me.avatar)+'@'+esc(me.alias)+' →</a>'+pill(rank(me.points).name)+'</div>'+
-    '<p>Choose an avatar</p><div class="avatars">'+avatar.map((v,i)=>btn('avatar',portrait(i),i,i===me.avatar?'chosen':'')).join('')+'</div>'+
+    '<div class="line myLinks"><a href="#picks">My Predictions →</a><a href="#wrapped">Oracle Wrapped →</a></div><p>Choose an avatar</p><div class="avatars">'+avatar.map((v,i)=>btn('avatar',portrait(i),i,i===me.avatar?'chosen':'')).join('')+'</div>'+
     '<label for="nick">Public name · once every 24 hours</label><div class="actions"><input id="nick" maxlength="18" placeholder="Letters, numbers or _" autocomplete="off">'+btn('rename','Save','','primary')+'</div>'+
     '<hr><h3>Keep your progress</h3><p>'+(data.registered?'Save your private recovery code before clearing site data. Anyone with it can use your profile.':'Save your name or make a prediction to get a recovery code.')+'</p>'+
     '<div class="actions">'+(data.registered?btn('reveal','Show recovery code','','soft'):'')+btn('recover','Restore profile')+'</div><hr>'+
@@ -424,6 +443,9 @@ async function share(i,event){
  const win=event||(i===''?a.calls.find(c=>c.hit):a.calls[+i]);
  const link=baseURL+'#player/'+me.id;
  card=await shareCard(me,win,link);
+ showPostcard();
+}
+function showPostcard(){
  show('Share your result','<div id="preview"></div><p>Download the card and attach it to your post on X, or share the image from your device.</p>'+
   '<div class="actions"><a class="primary" target="_blank" rel="noopener noreferrer" href="'+esc(card.href)+'">Post on X ↗</a>'+btn('save','Save PNG','','soft')+(card.native?btn('send','Share image'):'')+'</div>');
  $('preview').append(card.canvas);
@@ -500,6 +522,43 @@ async function onSocial(t,v){
 }
 
 async function act(t,v){
+ if(t==='beginChart'||t==='answerChart'){
+   const [value,side]=v.split(':');
+   check(a.challenge&&screen==='challenge','Open today’s challenge first.');
+   const buttons=document.querySelectorAll('[data-do="'+t+'"]');
+   buttons.forEach(b=>{b.disabled=true});
+   try{
+     const response=await request({type:'social',op:t,id:a.challenge.day,value,side});
+     chartCheck=0;accept(response);
+   }finally{buttons.forEach(b=>{b.disabled=false})}
+   return;
+ }
+ if(t==='orbitCard'){
+   card=await drawPost(v,a,me,baseURL);
+   showPostcard();return;
+ }
+ if(t==='beatAsk'){
+   show('Beat My Prediction','<p>Invite one player to answer this question. Your pick stays hidden until the result. Both players can then see and share the comparison, including your names and choices.</p><p>No extra points. The first friend to answer takes the seat.</p><div class="actions">'+btn('close','Cancel')+btn('beatMake','Create invite',v,'primary')+'</div>');return;
+ }
+ if(t==='beatMake'){
+   const response=await request({type:'social',op:'makeBeat',id:v});
+   const f=response.arena?.beat;
+   check(f?.token,'This challenge is unavailable.');
+   close();accept(response);
+   show('Beat My Prediction',f.guest?'<p>A friend accepted your challenge.</p><a href="#beat/'+f.token+'">View challenge →</a>':
+     '<p>Send this link to one friend before '+stamp(f.lock)+' UTC.</p><code>'+baseURL+'#beat/'+f.token+'</code><div class="actions">'+btn('beatCopy','Copy invite link',f.token,'primary')+'<a href="#beat/'+f.token+'" class="soft">View challenge</a></div>');
+   return;
+ }
+ if(t==='beatCopy')return copied(baseURL+'#beat/'+v,'Challenge link copied.');
+ if(t==='beatChoose'){
+   show('Seal '+(v==='yes'?'Yes':'No')+'?', '<p>Your answer is final. Both players can see and share your names and choices after settlement. This friendly match is separate from your regular picks.</p><div class="actions">'+btn('close','Go back')+btn('beatConfirm','Seal answer',v,'primary')+'</div>');return;
+ }
+ if(t==='beatConfirm')return socialAction('respondBeat',{id:panel.beat,side:v},'Answer sealed.');
+ if(t==='roomHeart'){
+   check(+v===focusId&&a.visit?.id===focusId,'Open a saved room.');
+   return socialAction('roomHeart',{id:v,value:a.gallery?.liked?'no':'yes'},a.gallery?.liked?'Like removed.':'Room liked.');
+ }
+
  if(t==='studio'){
    check(screen==='room'&&a,'Open your room to edit.');
    const visiting=focusId&&focusId!==me.id;
@@ -515,7 +574,7 @@ async function act(t,v){
      studio.saved();accept(response);toast('Room saved.');return;
    }
    studio.edit(v,me,a.studio);
-   $('screen').innerHTML=studio.display(a,me,focusId);
+   $('screen').innerHTML=studio.display(a,me,focusId)+gallery(a,me,focusId);
    $('screen').querySelector('[data-do="studio"][data-val="'+v+'"]')?.focus({preventScroll:true});
    return;
  }
@@ -556,7 +615,7 @@ async function act(t,v){
    }
    if(t==='sealEvent'){
      check(+deadline===item.lock,'The schedule changed. Please refresh.');
-     await update({type:'pick',mode:'event',id,round:item.lock,side},'Prediction saved. Find it in My picks.');
+     await update({type:'pick',mode:'event',id,round:item.lock,side},'Prediction saved. Challenge a friend from My Picks.');
    }else show(side?'Seal prediction?':'Event details',eventDialog(item,now(),side,btn));
    break;
  }
@@ -639,8 +698,16 @@ $('modal').addEventListener('cancel',()=>{$('detail').replaceChildren();card=nul
 window.addEventListener('hashchange',()=>{
  const oldScreen=screen,oldCategory=category;
  close();route();
+ const stage=$('screen');
+ if(stage.classList){
+   stage.classList.remove('screenEntrance');void stage.offsetWidth;stage.classList.add('screenEntrance');
+ }
  if(oldScreen!=='play'||screen!=='play'||oldCategory===category)window.scrollTo(0,0);
- if(focusId||room||screen==='room'||screen==='admin'||screen==='me'||category!=='crypto'||Date.now()>nextRefresh-40000)nextRefresh=0;
+ if(['wrapped','beat','picks','challenge'].includes(screen)){
+   nextRefresh=0;
+   if(!busy)run(refresh);
+ }
+ else if(focusId||room||screen==='room'||screen==='admin'||screen==='me'||category!=='crypto'||Date.now()>nextRefresh-40000)nextRefresh=0;
 });
 window.addEventListener('storage',e=>{if(!e.key||e.key===slot)location.reload()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)nextRefresh=0});
@@ -656,8 +723,13 @@ landscape($('sky'));
 watchQuotes(()=>({prices:a?.prices,now:now()}));
 route();run(refresh);
 setInterval(()=>{
+ if(screen==='challenge'&&data&&!document.hidden&&!busy&&document.querySelector('[data-timer]')&&tickOrbits(now())&&Date.now()>chartCheck){
+   chartCheck=Date.now()+4000;run(refresh);
+ }
+},150);
+setInterval(()=>{
  if(!data||document.hidden||busy||$('modal').open)return;
  tick();
  if(['asset','shift'].includes(document.activeElement?.id))return;
- if(Date.now()>=nextRefresh)run(refresh);
+ if(Date.now()>=nextRefresh&&!(screen==='challenge'&&a.challenge?.plays.at(-1)?.until>now()&&!a.challenge.plays.at(-1).finish))run(refresh);
 },1000);

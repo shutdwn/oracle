@@ -1,5 +1,6 @@
 import {esc,fmt} from './model.mjs';
-import {sprite} from './sprites.mjs?v=studio1';
+import {sprite} from './sprites.mjs?v=rise1';
+import {timeOfDay} from './companion.mjs?v=rise1';
 import {icon} from './art.mjs';
 
 export const starter='violet.wisp.right.orb.none.fern';
@@ -8,18 +9,18 @@ export const catalog={
   ['violet','Twilight'],['dawn','Sakura'],['ocean','Lagoon','wins',3],['eclipse','Eclipse','points',500]
  ],
  pet:[
-  ['wisp','Moon wisp'],['slime','Dewdrop'],['cat','Night cat','played',3],['fox','Ember fox','wins',5],['none','No pet']
+  ['wisp','Moon wisp'],['slime','Dewdrop'],['cat','Night cat','played',3],['fox','Ember fox','wins',5],['drake','Stardrake','peak',10],['phoenix','Phoenix','peak',17],['none','No pet']
  ],
  shelf:[
   ['orb','Crystal ball'],['fern','Forest fern'],['lamp','Starlight'],
-  ['cup','First trophy','wins',1],['flame','Hot streak','best',3],['crown','Royal crown','wins',10],['none','Clear slot']
+  ['cup','First trophy','wins',1],['flame','Hot streak','best',3],['crown','Royal crown','wins',10],['comet','Comet','peak',5],['nova','Supernova','peak',25],['none','Clear slot']
  ]
 };
 const areas={cloak:'Cloak',pet:'Pet',shelf:'Shelf'};
 const positions=['Left','Center','Right'];
 const items=Object.values(catalog).flat().filter(row=>row[0]!=='none');
 const itemName=t=>items.find(row=>row[0]===t)?.[1]||'Empty';
-const unlock=(metric,n)=>({wins:n===1?'1 win':n+' wins',played:n+' results',best:n+' in a row',points:fmt(n)+' XP'})[metric];
+const unlock=(metric,n)=>({wins:n===1?'1 win':n+' wins',played:n+' results',best:n+' in a row',points:fmt(n)+' XP',peak:n+' pts in a week'})[metric];
 export function available(row,p){
  return !!row&&(!row[2]||Number(p[row[2]]||0)>=row[3]);
 }
@@ -50,7 +51,7 @@ function scene(parts,editable,area,slot){
    const active=current?' marked':'';
    return action('piece',target,html,'piece '+cls+active,`title="${title}" aria-label="Edit ${title}"`);
  };
- return `<div class="studioScene" role="group" aria-label="Observatory with ${itemName(cloak)} cloak${pet==='none'?'':', '+itemName(pet)}">
+ return `<div class="studioScene" data-hour="${timeOfDay()}" role="group" aria-label="Observatory with ${itemName(cloak)} cloak${pet==='none'?'':', '+itemName(pet)}">
    <i class="glint"></i><i class="glint"></i><i class="glint"></i><i class="glint"></i>
    ${shelf.map((key,i)=>piece('prop pos'+i+' item-'+key,key,String(i),positions[i]+' shelf · '+itemName(key),area==='shelf'&&slot===i)).join('')}
    ${piece('seer',cloak,'cloak','cloak · '+itemName(cloak))}

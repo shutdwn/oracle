@@ -87,13 +87,26 @@ export function createHandler(rpc,salt='test') {
     const safe={type,alias,round,id,side,asset,shift,mode,version,avatar,focus};
     if(action.season==='zero'){
       safe.season='zero';
+      if(['play','picks','challenge','beat','wrapped','me','room','player','cup','ranks','other'].includes(action.panel)){
+        safe.panel=action.panel;
+        if(['active','settled','wins','history','analytics','last','current'].includes(action.filter))safe.filter=action.filter;
+        if(Number.isSafeInteger(action.page)&&action.page>=0&&action.page<=100000)safe.page=action.page;
+        if(typeof action.beat==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(action.beat))safe.beat=action.beat;
+      }
       if(typeof action.room==='string'&&/^[0-9a-f-]{36}$/.test(action.room))safe.room=action.room;
       for(const field of ['opponent','look','ref'])if(Number.isSafeInteger(action[field])&&action[field]>=0)safe[field]=action[field];
       if(typeof action.choices==='string')safe.choices=action.choices;
     }
     if(type==='social'){
-      if(action.season!=='zero'||!['decorate','watch','follow','comment','hide','club','joinClub','suggest','support','approve','reject','resolve','publish'].includes(action.op))return fail(400,'Unknown action');
+      if(action.season!=='zero'||!['beginChart','answerChart','makeBeat','respondBeat','roomHeart','decorate','watch','follow','comment','hide','club','joinClub','suggest','support','approve','reject','resolve','publish'].includes(action.op))return fail(400,'Unknown action');
       safe.op=action.op;
+      if(['beginChart','answerChart'].includes(safe.op)){
+        if(safe.panel!=='challenge'||typeof action.id!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(action.id)||
+          typeof action.value!=='string'||!/^[1-5]$/.test(action.value)||safe.op==='answerChart'&&!['up','down'].includes(side))return fail(400,'Invalid choice');
+      }
+      if(safe.op==='makeBeat'&&(!safe.panel||typeof id!=='string'||!/^(flash|hourly|daily|weekly|event):\d{13}:[a-zA-Z0-9-]{1,64}$/.test(id)))return fail(400,'Invalid choice');
+      if(safe.op==='respondBeat'&&(!safe.beat||safe.beat!==id||!['yes','no'].includes(side)))return fail(400,'Invalid choice');
+      if(safe.op==='roomHeart'&&(!/^[1-9]\d{0,13}$/.test(id)||!['yes','no'].includes(action.value)))return fail(400,'Invalid room');
       if(action.op==='decorate'){
         if(!Number.isSafeInteger(action.rev)||action.rev<0||action.rev>999999999||
            typeof action.value!=='string'||action.value.length>80||!/^[a-z]+(?:\.[a-z]+){5}$/.test(action.value))return fail(400,'Invalid room');

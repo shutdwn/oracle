@@ -119,3 +119,12 @@ Orbi is the keeper of the observatory. Keep the violet hood folded to the viewer
 - Use the square `arena/orbi-512.png` for profile pictures. The default avatar uses `arena/orbi-192.png` and retains the original seer ID.
 - Use `arena/orbi.png` for the transparent character and `arena/orbi-cover.jpg` for the 3:1 banner. Equipped season banners take priority.
 - Open **Meet Orbi** from the arena footer for the downloadable artwork.
+
+## Challenges, divisions and the gallery
+
+Install `supabase/orbits.sql` once after studio.sql. Deploy the matching handler and index for oracle-league before publishing the arena. The dispatcher continues to serve older clients. Test with `node --test tests/*.test.mjs` and run `tests/orbits-db.sql` in a populated installation. The database test rolls its temporary profiles and picks back.
+
+- [Orbi Challenge](https://shutdwn.github.io/oracle/#challenge) freezes five contiguous historical Coinbase windows at the first launch each UTC day. Each uses 17 Flash opening prices and one hidden finish, with a ten-second deadline per chart enforced in Postgres. Reloading keeps the same run. No XP, RP or standing changes. Accuracy totals include submitted answers only.
+- [My Predictions](https://shutdwn.github.io/oracle/#picks) serves the signed-in player’s paginated timeline across all sources, active timers, settled picks, wins, and accuracy by category. Void and pending calls stay out of accuracy. From an open sealed pick, the owner can issue a single-seat Beat My Prediction link. Only participants get the two answers after settlement. The guest entry is a separate friendly comparison, with no additional XP or RP.
+- [Leagues](https://shutdwn.github.io/oracle/#cup) use the existing seven-eligible-results-per-day weekly standings. The last completed UTC week selects Bronze, Silver (5 points), Gold (10), Diamond (17) or Oracle (25). Earlier qualifying weeks keep prizes available. Save a [room](https://shutdwn.github.io/oracle/#room) to enter the gallery. A profile can like another published room once, or remove its like. Ambient light follows device time.
+- [Oracle Wrapped](https://shutdwn.github.io/oracle/#wrapped) presents this week or the previous Monday–Sunday UTC recap. Prediction XP excludes referral and quest bonuses. Streaks are counted within the selected week. The placement is the actual cup position. Weekly, friendly and challenge cards are drawn locally. Sharing is always initiated by the player.

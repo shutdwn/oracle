@@ -19,7 +19,7 @@ test('starter layout, unlock thresholds and pixel art agree',async()=>{
  const scene=await readFile(new URL('../arena/observatory.jpg',import.meta.url));
  assert.deepEqual([...scene.subarray(0,3)],[255,216,255]);
  const studio=createStudio();
- assert.match(studio.display({},starting),/7 \/ 14/);
+ assert.match(studio.display({},starting),/7 \/ 18/);
  assert.equal(studio.payload().value,starter);
  assert.equal(changeDesign(starter,'pet',0,'fox',player),starter);
  assert.equal(changeDesign(starter,'cloak',0,'ocean',starting),starter);

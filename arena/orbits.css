@@ -1,0 +1,184 @@
+/* Celestial activities */
+:root{--plum:#211145;--ice:#67fcd9;--haze:color-mix(in srgb,var(--paper) 87%,transparent)}
+header nav a{white-space:nowrap}
+.dailyGo{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:730;font-size:.82rem;padding:6px 13px;background:var(--faint);border:1px solid color-mix(in srgb,var(--purple) 25%,transparent);border-radius:28px;color:var(--purple)}
+.dailyGo .icon{width:15px;height:15px;fill:currentColor}
+.dailyGo:hover{background:#6c35ea;color:#fff}
+#hero .pulse{flex-wrap:wrap}
+.orbiFly,.orbiLook{display:block;width:100%;position:relative}
+.meetOrbi .orbiLook img{display:block;width:100%;height:auto;transform:none}
+.meetOrbi:is(:hover,:focus-visible) .orbiLook img{transform:none}
+.meetOrbi .orbiLook{translate:var(--dx,0) var(--dy,0);transition:translate .32s ease-out}
+.orbiEye,.orbiBall{position:absolute;display:block;pointer-events:none}
+.orbiEye{left:32%;top:26%;width:7%;height:14%;background:#10082d;border-radius:50%;clip-path:inset(50% 0)}
+.orbiEye.other{left:45%}
+.orbiBall{left:16.2%;top:42.3%;width:22.7%;aspect-ratio:1;border-radius:50%}
+.goldOrb .orbiBall{backdrop-filter:hue-rotate(-115deg) saturate(180%);box-shadow:0 0 12px #ffb433}
+.meetOrbi[data-mood=miss] .orbiLook{rotate:-9deg;filter:saturate(.66)}
+.meetOrbi[data-mood=sleep] .orbiEye{animation:none;clip-path:inset(0)}
+.meetOrbi[data-mood=sleep] .orbiEye:after{content:"";position:absolute;inset:57% 4% 31%;border-radius:100%;background:var(--ice)}
+#screen .centerTrade,#screen .logList,#screen .timeCard{background:var(--haze);backdrop-filter:blur(16px)}
+.chapter,.challengeStart,.weeklyPoster{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(118deg,#26144b,#150a37 75%);color:white;border-radius:24px}
+.chapter{margin:0 0 16px;display:flex;align-items:center;min-height:144px;padding:24px 5%}
+.chapter>i,.challengeStart>i{position:absolute;inset:0 0 0 auto;aspect-ratio:1.5;height:100%;background:url('./chapters.jpg') 0 0 / 200% 200%;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 34%)}
+.sports>i{background-position:100% 0}
+.trending>i{background-position:0 100%}
+.chapter h2{font-size:clamp(1.45rem,3vw,2.18rem)}
+.chapter p,.challengeStart p,.weeklyPoster p{color:#e0d7fa;margin:6px 0 0}
+.timeTrial,.weeklyPoster,.wrapInfo,.headToHead{width:min(100%,764px);margin:0 auto}
+.timeTrial{margin-top:8px}
+.timeTrial>.line{margin-bottom:17px;font-size:.92rem}
+.timeTrial time,.divisions time,.predictionEntry time,.headToHead time{font-variant-numeric:tabular-nums;color:var(--purple);font-weight:700}
+.challengeStart{padding:42px clamp(22px,5vw,44px);background:linear-gradient(105deg,#1b1042,#170f36)}
+.challengeStart>i{background-position:100% 100%;mask-image:linear-gradient(90deg,transparent,#000 55%)}
+.challengeStart>div{width:61%}
+.challengeStart small,.weeklyPoster small{font-weight:750;color:#7bfbd9;letter-spacing:.1em}
+.challengeStart h1,.weeklyPoster h1,.headToHead h1{font:760 clamp(2.05rem,4.7vw,3.02rem)/1.05 'DM Sans',sans-serif;color:inherit;letter-spacing:-.055em;margin:16px 0 10px;overflow-wrap:anywhere}
+.challengeStart p{font-size:1.02rem;line-height:1.55;max-width:310px}
+.challengeStart .primary,.challengeStart .primary:hover{border:none;margin-top:23px;background:var(--ice);color:#0e2634;font-size:1rem;padding:13px 23px;border-radius:25px}
+.challengeStart .primary:hover{box-shadow:0 0 25px #6efad866}
+.timeRules,.myGames,.gallery{margin-top:18px}
+.timeRules p,.roundExplain p,.headToHead p,.gallery p,.divisions p{margin:10px 0;line-height:1.55}
+.timeSteps{display:flex;gap:6px;margin:17px 0}
+.timeSteps i{height:5px;border-radius:9px;background:var(--line);flex:1}
+.timeSteps .won{background:var(--gain)}.timeSteps .lost{background:var(--loss)}.timeSteps .going{background:var(--purple)}
+.timeLeft{font-size:1.45rem;font-variant-numeric:tabular-nums;color:var(--purple);padding:7px 15px;background:var(--faint);border-radius:13px}
+.timeLeft.urgent{color:var(--loss);background:var(--track)}
+.timeGraph{display:block;width:100%;height:auto;margin:8px 0 18px}
+.timeCard .choices,.headToHead .choices,.finishDaily .actions{display:flex;flex-wrap:nowrap;margin-top:18px;justify-content:center}
+.timeCard .choices>button,.headToHead .choices>button{flex:1;font-size:1.05rem;min-height:52px;border-radius:20px}
+.timeCard>.primary{width:100%;margin-top:15px}
+.roundExplain,.finishDaily,.headToHead{text-align:center}
+.roundExplain b{font-size:1.2rem}
+.finishDaily{margin-top:22px;border-top:1px solid var(--line);padding-top:22px}
+.finishDaily p{margin:8px auto}
+.headToHead{padding:clamp(22px,5vw,48px);background:radial-gradient(ellipse at 50% 0,var(--ambient),transparent 65%),var(--paper)}
+.headToHead>small{font-weight:720;letter-spacing:.13em;color:var(--purple)}
+.headToHead h3{margin:22px 0;padding:19px;background:var(--track);border-radius:15px;overflow-wrap:anywhere}
+.versusResult{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:20px 0}
+.versusResult>div{display:grid;gap:8px;background:var(--track);padding:16px;border-radius:18px;overflow-wrap:anywhere}
+.versusResult strong{font-size:1.6rem}
+.myLinks{font-size:.92rem;justify-content:space-between;margin:16px 0}
+.pickTabs{display:flex;gap:4px;flex-wrap:wrap;align-items:center;background:var(--track);border-radius:16px;padding:5px;max-width:100%}
+[role=navigation].pickTabs{width:fit-content;margin-bottom:18px}
+.pickTabs a{border-radius:12px;color:var(--muted);font-weight:660;font-size:.89rem;padding:9px 17px;white-space:nowrap}
+.pickTabs a[aria-current],.pickTabs a:hover{color:var(--purple);background:var(--paper);box-shadow:var(--shade)}
+.logList{padding-block:0}
+.predictionEntry{padding:21px 0}
+.predictionEntry+.predictionEntry,.pager{border-top:1px solid var(--line)}
+.pager{padding:14px 0}
+.predictionEntry h3{margin:7px 0;font-size:1.09rem}
+.predictionEntry .line:last-child{font-size:.88rem;color:var(--muted)}
+.predictionEntry .line:last-child b{color:var(--ink)}
+.predictionEntry time,.predictionEntry .line b{font-size:.92rem}
+.invitePick{min-height:32px}
+.sentiment .invitePick{display:flex;justify-self:center;margin:7px auto 0}
+.logList>.empty{padding-block:50px}
+.logList>.empty p{margin-bottom:12px}
+.weeklyPoster{background:radial-gradient(ellipse at 86% 30%,#6821cb,#320d70 46%,#150a37);padding:clamp(24px,4vw,46px)}
+.weeklyPoster:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle,#dcb1ff66 1px,transparent 1.6px) 0 0/119px 61px,radial-gradient(circle,#dcb1ff66 1px,transparent 1.6px) 40px 30px /71px 97px}
+.weeklyPoster>div:first-child{width:65%;min-height:190px}
+.weeklyPoster>img{position:absolute;width:min(32%,214px);height:auto;top:12px;right:4%;z-index:-1}
+.weeklyNumbers{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;background:#110833a1;border-radius:18px;padding:20px}
+.weeklyNumbers small{color:#d4c0ff;font-size:.7rem}
+.weeklyNumbers strong{display:block;font-size:1.42rem;margin-top:6px}
+.wrapInfo{margin-top:18px;gap:12px}
+.divisions{margin:10px 0 17px}
+.divisions .line:last-child{margin-top:17px;font-size:.92rem}
+.Bronze,[data-division="Bronze"]{--frame:#c58964}
+.Silver,[data-division="Silver"]{--frame:#99aacd}
+.Gold,[data-division="Gold"]{--frame:#f1b539}
+.Diamond,[data-division="Diamond"]{--frame:#28c9d5}
+.Oracle,[data-division="Oracle"]{--frame:#b56cff}
+#user[data-division] .face,.division .face{outline:2px solid var(--frame);outline-offset:1px}
+h2.division:before{content:"";display:inline-block;width:.75em;height:.75em;rotate:45deg;border-radius:25%;margin-right:14px;background:linear-gradient(130deg,white -20%,var(--frame) 50%,#281143 175%)}
+.ladder{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:15px 0}
+.ladder>div{border-radius:12px;background:var(--track);padding:13px;color:var(--muted);border-top:3px solid var(--frame)}
+.ladder>div.reached{color:var(--ink);background:color-mix(in srgb,var(--frame) 18%,var(--paper))}
+.ladder strong{display:block;margin:3px 0}
+.ladder small{font-size:.8rem}
+.gallery .row{padding:15px 0;font-size:.91rem}
+.studioScene[data-hour="night"]{background-image:linear-gradient(#08103d4f,#10083f6e),url(./observatory.jpg)}
+.studioScene[data-hour="day"]{background-image:linear-gradient(#ffd58142,transparent),url(./observatory.jpg)}
+.studioScene[data-hour="dawn"]{background-image:linear-gradient(#fe9c9142,#fb79a31c),url(./observatory.jpg)}
+.studioScene .item-drake svg,.studioScene .item-phoenix svg,.item-comet svg,.item-nova svg{filter:drop-shadow(0 0 4px #ffcf7888)}
+@media(prefers-reduced-motion:no-preference){
+ .orbiFly{animation:orbFloat 4.6s ease-in-out infinite}
+ .orbiEye{animation:orbBlink 5.3s infinite}
+ .meetOrbi:is([data-mood=won],[data-mood=hello],:hover) .orbiFly{animation:orbHop .64s ease-in-out 3}
+ .meetOrbi[data-mood=miss] .orbiFly{animation:orbSigh 1.65s ease-in-out 2}
+ .item-phoenix .pixelSprite,.item-drake .pixelSprite{animation:orbFloat 3s ease-in-out infinite}
+ .lastMove{stroke-dasharray:1;animation:drawResult .65s ease-out}
+ .quoteMoved{animation:quotePulse .6s ease-out}
+ .traceReady{animation:traceIn .52s ease-out}
+ .dailyGo,.predictionEntry,.pickTabs a{transition:background-color .2s,color .2s}
+ .screenEntrance{animation:screenIn .25s ease-out}
+}
+@keyframes orbBlink{0%,93%,98%,100%{clip-path:inset(50% 0)}95%,96%{clip-path:inset(0)}}
+@keyframes orbFloat{50%{translate:0 -5px}}
+@keyframes orbHop{50%{translate:0 -9px;rotate:5deg}}
+@keyframes orbSigh{50%{translate:0 7px;rotate:-4deg}}
+@keyframes drawResult{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes quotePulse{from{color:var(--purple)}}
+@keyframes traceIn{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes screenIn{from{opacity:.5;translate:0 5px}}
+@media(prefers-reduced-motion:reduce){.meetOrbi .orbiLook{transition:none;translate:none}}
+@media(max-width:970px){header nav [data-tab=duels]{display:none}}
+@media(max-width:740px){
+ #hero .pulse{gap:7px}
+ .dailyGo{padding:6px 10px;font-size:.74rem}
+ .chapter{min-height:99px;border-radius:17px;padding:14px 18px;margin-bottom:12px}
+ .chapter>div{max-width:64%}
+ .chapter p{display:none}
+ .chapter>i{mask-image:linear-gradient(90deg,transparent,#000 47%)}
+ .chapter h2{font-size:1.35rem}
+ .challengeStart{padding:25px 20px}
+ .challengeStart>i{height:auto;width:68%;mask-image:linear-gradient(90deg,transparent,#000 55%),linear-gradient(180deg,#000 70%,transparent);mask-composite:intersect;inset:0 0 auto auto}
+ .challengeStart>div{width:100%}
+ .challengeStart h1{max-width:54%;font-size:clamp(2rem,7.7vw,2.6rem);text-wrap:balance}
+ .challengeStart p{font-size:.96rem;max-width:62%}
+ .challengeStart small{font-size:.66rem}
+ .timeCard h2{font-size:1.33rem}
+ .timeCard .timeGraph{margin:12px 0}
+ .pickTabs a{font-size:.775rem;padding:9px 8px}
+ .pickTabs{gap:1px}
+ .predictionEntry{padding:17px 0}
+ .predictionEntry .line{gap:6px}
+ .weeklyPoster>div:first-child{min-height:145px}
+ .weeklyPoster h1{font-size:clamp(1.3rem,4.9vw,1.9rem)}
+ .weeklyPoster p{font-size:.85rem}
+ .weeklyNumbers{grid-template-columns:repeat(2,1fr);gap:13px 19px;padding:18px}
+ .weeklyNumbers div:last-child{grid-column:1/-1}
+ .weeklyNumbers strong{margin-top:1px;font-size:1.17rem}
+ .wrapInfo .primary{width:100%}
+ .ladder{gap:4px}
+ .ladder>div{font-size:.75rem;padding:8px 3px;text-align:center}
+ .ladder small{font-size:.66rem}
+ .gallery .line{gap:8px}
+ .gallery .actions{gap:5px}
+}
+@media(max-width:510px){
+ #hero .pulse #online{display:none}
+ .pulse .potLink{padding-inline:8px;gap:4px;font-size:.7rem}
+ .dailyGo{padding:6px 8px;gap:4px;font-size:.7rem}
+ .pickTabs a{padding-inline:6px}
+ .challengeStart p{max-width:90%}
+ .challengeStart>i{top:5px}
+ .challengeStart .primary{width:100%}
+ .chapter>div{max-width:58%}
+ .ladder{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .divisions .line:last-child{font-size:.8rem}
+ .timeTrial>.line{font-size:.79rem}
+}
+@media(max-width:400px){
+ .pulse .potLink i,.dailyGo .icon{display:none}
+ .dailyGo{padding-inline:9px}
+ .timeTrial>.line{gap:5px}
+ .pickTabs a{font-size:.7rem;padding:8px 4px}
+ .timeCard h2{font-size:1.19rem}
+ .weeklyPoster{padding:19px}
+ .weeklyPoster>div:first-child{min-height:130px}
+ .chapter>i{height:90%;top:5%}
+ .chapter h2{font-size:1.18rem}
+ .gallery .actions{flex-wrap:wrap}
+}
