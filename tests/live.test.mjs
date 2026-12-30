@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {evolution,shopPage,boxInfo,checkout,unowned,storeAction} from '../arena/collect.mjs';
+import {readFileSync} from 'node:fs';
+import {evolution,shopPage,boxShelf,boxFeatureState,boxInfo,checkout,unowned,storeAction} from '../arena/collect.mjs';
 import {payee} from '../arena/payment.mjs';
 import {quote} from '../arena/ticker.mjs';
 import {deck,gesture,swipePage,record,pinRound,verdict,liveView} from '../arena/live.mjs';
@@ -56,4 +57,26 @@ test('swipe supports three deliberate directions, excludes locked or sealed card
  assert.match(swipePage(list,new Set(list.map(x=>x.key))).html,/All cards skipped/);
  assert.equal(deck({flash},[event],flash.lock).length,0);
  assert.equal(deck({flash:{...flash,votes:{SOL:{side:'no'}}}},[],50).length,0);
+});
+
+test('the Arena preview and primary navigation lead to the shop without initiating payment',()=>{
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const nav=html.match(/<nav aria-label="Main">([\s\S]*?)<\/nav>/)[1];
+ assert.match(nav,/href="#boxes" data-tab="boxes"/);
+ const feature=html.match(/<a href="#boxes" class="boxFeature">([\s\S]*?)<\/a>/)[1];
+ assert.match(feature,/18\+/);
+ assert.match(feature,/id="boxShelf"/);
+ const shelf=boxShelf();
+ assert.equal((shelf.match(/class="chest /g)||[]).length,4);
+ assert.deepEqual(shelf.match(/[0-9.]+ SOL/g),['0.1 SOL','0.3 SOL','0.6 SOL','1.5 SOL']);
+ assert.doesNotMatch(feature+shelf,/data-do=|<button|href=/);
+});
+test('shop preview distinguishes paused payments, pending orders and a complete collection',()=>{
+ assert.match(boxFeatureState(shop).hint,/Real SOL \+ fee/);
+ for(const overrides of [{enabled:false},{cluster:'devnet'},{payee:'unrecognized'}]){
+   assert.match(boxFeatureState({...shop,...overrides}).hint,/paused/);
+ }
+ assert.match(boxFeatureState({...shop,pending:{tier:1},enabled:false}).hint,/Do not pay again/);
+ assert.equal(boxFeatureState({...shop,items:Array.from({length:12},(_,i)=>i+1)}).cta,'Collection');
+ assert.equal(boxFeatureState().cta,'View boxes');
 });

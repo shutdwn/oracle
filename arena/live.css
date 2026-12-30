@@ -307,3 +307,151 @@ header nav .watchNav{display:inline-flex;align-items:center;gap:7px}
  .feedChart .referee,.raceBar i{transition:none}
  .swipeCard.dragging{transform:none}
 }
+
+/* Mystery Boxes in the main navigation and on the Arena landing page. */
+header nav .boxesNav{color:var(--purple);font-weight:690}
+.navChest{width:19px;height:19px;flex:none}
+header nav .boxesNav.active{color:var(--pink)}
+@media(min-width:741px){
+ header nav .boxesNav{gap:6px}
+ header nav .boxesNav:is(:hover,:focus-visible){color:var(--pink)}
+}
+@media(min-width:741px) and (max-width:911px){
+ header nav{gap:1.25vw}
+ header nav .shortRank{display:block}
+ header nav .fullRank{display:none}
+}
+@media(min-width:741px) and (max-width:800px){
+ header nav .navChest{display:none}
+}
+@media(min-width:1131px) and (max-width:1240px){
+ .searchOracle{width:165px}
+}
+@media(min-width:1361px) and (max-width:1460px){
+ header nav{gap:1.2vw}
+ #user b{max-width:10ch}
+}
+@media(max-width:740px){
+ header nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .navChest{width:22px;height:22px}
+ header nav .boxesNav.active:after{background:currentColor}
+ header nav a,header .navMore{font-size:clamp(.62rem,2.98vw,.72rem);letter-spacing:-.02em}
+}
+
+#hero{padding:clamp(14px,2.5vh,30px) 0 11px}
+.featureStrip{
+ position:relative;isolation:isolate;width:min(100%,1050px);margin:0 auto 18px;border-radius:30px;
+ background:
+  radial-gradient(ellipse 25% 190% at 7% 118%,#8b5eff80,transparent),
+  radial-gradient(ellipse 43% 145% at 83% -45%,#c667de4a,transparent),
+  radial-gradient(ellipse 50% 98% at 61% 128%,#6525b950,transparent),
+  linear-gradient(110deg,#38215c 0%,#241638 43%,#201535 66%,#362049);
+ box-shadow:inset 0 0 0 1px #ddb6ff32,0 8px 32px -16px #45158a60;
+}
+.featureStrip:before,.featureStrip:after{
+ content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:-1
+}
+.featureStrip:before{
+ background:radial-gradient(ellipse 43% 110% at 77% 112%,transparent 99%,#f1c6ff20 99.35%,transparent 99.8%),
+            radial-gradient(ellipse 47% 135% at 75% 125%,transparent 99%,#bf98ed21 99.35%,transparent 99.75%);
+ mask-image:linear-gradient(90deg,transparent 34%,black 65%,transparent 95%)
+}
+.featureStrip:after{
+ background:radial-gradient(circle at 3% 22%,#fff 1px,transparent 2px),
+            radial-gradient(circle at 15% 73%,#e3affc 1px,transparent 2px),
+            radial-gradient(circle at 29% 10%,#f6d8ff 1px,transparent 1.5px),
+            radial-gradient(circle at 43% 88%,#ceadff 1px,transparent 1.5px),
+            radial-gradient(circle at 86% 17%,#ffd9fd 1px,transparent 2px),
+            radial-gradient(circle at 96% 84%,#fff 1px,transparent 1.5px);
+ opacity:.6
+}
+.featureStrip button.meetOrbi,.featureStrip button.meetOrbi:hover{
+ top:50%;left:1.45%;right:auto;width:11.8%;z-index:1
+}
+.boxFeature{
+ display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;
+ padding:17px 2.8% 17px 14%;gap:2.3%;border-radius:inherit;text-align:left;
+ color:white;outline-offset:4px
+}
+.boxTitle{display:flex;align-items:center;gap:9px}
+.boxFeature .boxTitle h1{
+ font-size:clamp(1.9rem,3.38vw,2.52rem);line-height:1.1;letter-spacing:-.055em;word-spacing:0;
+ font-weight:720;margin:0;color:#fff;white-space:nowrap
+}
+.boxFeature .boxTitle h1 span{color:#efbcff}
+.ageTag{color:#e7d6f7;border:1px solid #e9caff60;font-size:.715rem;font-weight:640;padding:3px 6px;border-radius:8px;line-height:1.15}
+#boxHint{display:block;color:#e0cfee;margin-top:7px;font-size:clamp(.8rem,1.17vw,.94rem);letter-spacing:-.012em;line-height:1.3}
+.boxShelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;min-height:86px;text-align:center}
+.tierMini{display:grid;justify-items:center;gap:2px;color:var(--rim)}
+.tierMini .chest{width:min(100%,104px);filter:drop-shadow(0 3px 14px color-mix(in srgb,var(--jewel) 35%,transparent))}
+.tierMini b{font-size:clamp(.76rem,1.15vw,.9rem);font-weight:690;line-height:1.2;font-variant-numeric:tabular-nums}
+.boxCTA{
+ display:inline-flex;justify-content:center;align-items:center;gap:8px;border-radius:36px;
+ padding:14px 19px;font-size:.96rem;font-weight:720;letter-spacing:-.02em;line-height:1.2;
+ background:#f3deff;color:#311044;box-shadow:0 3px 22px #cc78ff24;white-space:nowrap
+}
+.boxCTA .icon{width:18px;height:18px;stroke-width:2.3}
+.boxFeature:is(:hover,:focus-visible) .boxCTA{background:white}
+.boxFeature:focus-visible{outline:3px solid var(--purple)}
+#hero #channels{margin-top:13px}
+@media(prefers-reduced-motion:no-preference){
+ .boxCTA,.boxCTA .icon,.tierMini .chest{transition:transform .2s ease,background .2s ease}
+ .boxFeature:is(:hover,:focus-visible) .boxCTA .icon{transform:translateX(2px)}
+ .tierMini:hover .chest{transform:translateY(-4px) scale(1.06)}
+}
+@media(max-width:1040px){
+ .boxCTA{font-size:.86rem;padding:12px 14px;gap:6px}
+ .boxTitle{gap:6px}
+ .boxFeature{gap:1.6%}
+}
+@media(max-width:940px){
+ .boxFeature{padding-left:3.2%}
+}
+@media(min-width:741px) and (max-height:805px){
+ #hero{padding:10px 0 7px}
+ .featureStrip{margin-bottom:10px}
+ .featureStrip button.meetOrbi,.featureStrip button.meetOrbi:hover{width:10.7%;left:2%}
+ .boxFeature{padding-block:10px}
+ .tierMini .chest{max-width:86px}
+ #hero #channels{margin-top:7px}
+}
+
+@media(max-width:740px){
+ #hero{padding:9px 0 8px}
+ .featureStrip{border-radius:23px;max-width:552px;margin-bottom:12px}
+ .boxFeature{
+  grid-template-columns:minmax(0,1fr) auto;row-gap:9px;column-gap:4px;
+  padding:14px 12px 13px
+ }
+ .boxStory{padding-left:4px}
+ .boxFeature .boxTitle h1{font-size:clamp(1.21rem,5.95vw,1.86rem)}
+ .ageTag{font-size:.61rem;padding:2px 4px;border-radius:6px}
+ #boxHint{margin-top:3px;font-size:clamp(.64rem,2.93vw,.8rem)}
+ .boxCTA{font-size:clamp(.75rem,3.3vw,.875rem);padding:10px 12px;gap:4px}
+ .boxCTA .icon{width:16px;height:16px}
+ .boxShelf{grid-column:1/-1;grid-row:2;min-height:60px}
+ .tierMini .chest{width:min(96%,91px)}
+ .tierMini b{font-size:clamp(.73rem,3.2vw,.84rem)}
+ #hero #channels{margin-top:8px}
+}
+@media(max-width:370px){
+ .boxFeature{padding-inline:8px}
+ .boxTitle{gap:5px}
+ .boxCTA{padding:9px;font-size:.71rem}
+ .boxCTA .icon{width:14px;height:14px}
+}
+@media(max-width:740px) and (max-height:780px){
+ .featureStrip{margin-bottom:8px}
+ .boxFeature{padding-block:10px;row-gap:5px}
+ .tierMini .chest{max-width:73px}
+ #hero #channels{margin-top:5px}
+}
+@media(max-width:740px) and (max-height:680px){
+ #hero{padding:5px 0}
+ .featureStrip{margin-bottom:6px}
+ .boxFeature{padding-block:8px}
+ .tierMini .chest{max-width:58px}
+ .tierMini{gap:0}
+ .boxShelf{min-height:0}
+ #hero #channels{margin-top:4px}
+}

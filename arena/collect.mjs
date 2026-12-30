@@ -62,10 +62,24 @@ function chest(t,open=false){
   </g>${studs}<path class="gleam" d="M48 33h38M70 108h30" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/>
  </svg>`;
 }
+// A single link opens the shop. The preview never starts a checkout.
+export function boxShelf(){
+ return tiers.map(([name],i)=>{
+   const t=i+1;
+   return `<span class="tierMini tone${t}" title="${name}">${chest(t)}<b>${price(t)}</b></span>`;
+ }).join('');
+}
+const shopReady=shop=>shop.enabled&&shop.payee===payee&&shop.cluster==='mainnet-beta';
+export function boxFeatureState(shop){
+ if(shop?.pending)return {hint:'Order pending · Do not pay again',cta:'View order'};
+ if(shop?.items?.length===tiers.length*3)return {hint:'Orbi collection complete',cta:'Collection'};
+ if(shop&&!shopReady(shop))return {hint:'Preview only · Payments paused',cta:'View boxes'};
+ return {hint:shop?'Random cosmetics · Real SOL + fee':'Random Orbi cosmetics',cta:'View boxes'};
+}
 const loot=(n,points,worn)=>`<div class="loot tone${Math.ceil(n/3)}">${orbi(points,n)}<b>${titleFor(n)}</b>${action('wearItem',n===worn?'Remove':'Equip',n===worn?0:n)}</div>`;
 const receiptLink=s=>`<a href="https://explorer.solana.com/tx/${esc(s)}" target="_blank" rel="noopener noreferrer">Receipt ↗</a>`;
 export function shopPage(shop={},me){
- const ready=shop.enabled&&shop.payee===payee&&shop.cluster==='mainnet-beta';
+ const ready=shopReady(shop);
  const owned=shop.items||[],pending=shop.pending;
  return `<section class="shop">
    <div class="shopTop"><div><a href="#room">← My room</a><h1>Mystery Boxes</h1>

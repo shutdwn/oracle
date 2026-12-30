@@ -1,4 +1,4 @@
-import {adorn,evolution} from './collect.mjs?v=live1';
+import {adorn,evolution} from './collect.mjs?v=showcase1';
 import {esc,fmt} from './model.mjs';
 import {sprite} from './sprites.mjs?v=rise1';
 import {timeOfDay} from './companion.mjs?v=rise1';

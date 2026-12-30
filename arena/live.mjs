@@ -1,6 +1,6 @@
 import {esc,fmt,clock,modes,stamp} from './model.mjs';
 import {icon,coin} from './art.mjs';
-import {orbi} from './collect.mjs?v=live1';
+import {orbi} from './collect.mjs?v=showcase1';
 const usd=n=>'$'+(n/1e6).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:6});
 const button=(act,name,value='',cls='soft')=>`<button type="button" class="${cls}" data-do="${act}" data-val="${esc(value)}">${name}</button>`;
 export const expand='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>';

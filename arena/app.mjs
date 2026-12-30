@@ -1,7 +1,7 @@
-import {shortcuts,expand,liveLink,record,pinRound,verdict,liveView,tickLive,deck,swipePage,installSwipe} from './live.mjs?v=live1';
-import {adorn,evolution,evolutionPanel,shopPage,storeAction} from './collect.mjs?v=live1';
+import {shortcuts,expand,liveLink,record,pinRound,verdict,liveView,tickLive,deck,swipePage,installSwipe} from './live.mjs?v=showcase1';
+import {adorn,evolution,evolutionPanel,shopPage,storeAction,boxShelf,boxFeatureState} from './collect.mjs?v=showcase1';
 import {portrait,statsPanel,championships,following,socialStrip,conversation,communityBoard,moderation,proposalForm,resolutionForm,buttonIcon,trend} from './social.mjs?v=orbi1';
-import {createStudio,roomPreview} from './room.mjs?v=live1';
+import {createStudio,roomPreview} from './room.mjs?v=showcase1';
 import {install} from './install.mjs?v=league20';
 import {landscape} from './sky.mjs?v=petal1';
 import {channelLinks,eventBoard,eventDialog,eventHistory,refreshLocks} from './events.mjs?v=league20';
@@ -448,6 +448,11 @@ function render(){
   if($('user').dataset)$('user').dataset.division=division(a.division?.previous);
   $('online').textContent=a.online+' online';
   $('hero').hidden=screen!=='play';
+  if(screen==='play'){
+    const {hint,cta}=boxFeatureState(a.shop);
+    $('boxHint').textContent=hint;
+    $('boxCtaText').textContent=cta;
+  }
   const total=BigInt(data.round.pool)+BigInt(data.round.carry);
   const compact=(total+5000000n)/10000000n*10000000n;
   $('poolSize').textContent=(compact===total?'':'≈')+coins(compact)+' SOL';
@@ -911,6 +916,7 @@ async function refresh(){
  if(!all.flash||!all.hourly||!all.weekly||all.flash.end<=now()||data.round.end<=now())nextRefresh=Date.now()+15000;
 }
 landscape($('sky'));
+$('boxShelf').innerHTML=boxShelf();
 watchQuotes(()=>({prices:a?.prices,now:now()}));
 route();run(refresh);
 setInterval(()=>{
