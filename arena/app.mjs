@@ -264,15 +264,23 @@ function results(value){
  const match=s=>words.every(w=>s.toLowerCase().includes(w));
  const group=(title,items)=>items?'<section><h3>'+title+'</h3>'+items+'</section>':'';
  const markets=marketRows(match);
- const found=(a?.fixtures||[]).filter(e=>!e.outcome&&match([e.question,e.series,e.kind,e.category].join(' ')));
- const events=(value.trim()?found:found.slice(0,3)).map(e=>
-   btn('eventInfo',icon(e.category==='sports'?'ranks':'activity')+'<span><b>'+esc(e.question)+'</b><small>'+esc(e.series)+' · '+(now()>=e.lock?'Locked':'Locks '+stamp(e.lock)+' UTC')+'</small></span>'+icon('right'),e.id,'found')).join('');
+ const at=now();
+ const found=(a?.fixtures||[])
+   .filter(e=>!e.outcome&&match([e.question,e.series,e.kind,e.category].join(' ')))
+   .sort((x,y)=>Number(x.lock<=at)-Number(y.lock<=at)||x.lock-y.lock);
+ const events=(value.trim()?found:found.slice(0,3)).map(e=>{
+   const series=e.series||'Event',deadline=stamp(e.lock);
+   const sameDate=series.endsWith(deadline.split(' · ')[0]);
+   const status=at>=e.lock?'Locked':'Locks '+(sameDate?stamp(e.lock,true):deadline)+' UTC';
+   const title='<span><b>'+esc(e.question)+'</b><small>'+esc(series)+' · '+status+'</small></span>';
+   return btn('eventInfo',icon(e.category==='sports'?'ranks':'activity')+title+icon('right'),e.id,'found');
+ }).join('');
  const links=destinations.filter(([, ,title])=>match(title)).map(([path,glyph,title])=>
    `<a class="found" href="#${path}">${icon(glyph)}<span>${title}</span>${icon('right')}</a>`).join('');
  return group('Markets',markets)+group('Events',events)+group('Explore',links)||empty('No matches. Try a coin, team or event.');
 }
 function searchOracle(){
- show('Search Oracle',`<div class="searchField"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><input type="search" id="queryOracle" autocomplete="off" spellcheck="false" aria-label="Search markets, events and pages" placeholder="Search markets, events and pages"></div>
+ show('Search Oracle',`<div class="searchField"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><input type="search" id="queryOracle" autocomplete="off" spellcheck="false" aria-label="Search markets, events and pages" placeholder="Coin, event or page"></div>
    <div class="finder" id="searchResults">${results('')}</div>`);
  const input=$('queryOracle'),list=$('searchResults');
  input.focus();

@@ -111,7 +111,7 @@ test('arena renders all modes, seals exactly one forecast and shows the private 
  assert.equal(actions.filter(x=>x.type==='pick').length,1);
  assert.match(page(),/Yes 67%/);
  const fixture={id:'awards',category:'world',kind:'cinema',series:'Show',question:'Will this film win?',rule:'A shared win counts.',source:'https://example.org',publisher:'Host',xp:50,total:3,yes:null,side:null,lock,review:end};
- payload.arena.fixtures=[fixture,{...fixture,id:'iem',category:'sports',kind:'esports',question:'Overtime?'},{...fixture,id:'nhl',category:'sports',kind:'nhl',question:'Team wins?'}];
+ payload.arena.fixtures=[{...fixture,id:'old',lock:start-5000},fixture,{...fixture,id:'iem',category:'sports',kind:'esports',question:'Overtime?'},{...fixture,id:'nhl',category:'sports',kind:'nhl',question:'Team wins?'}];
  await click('retry');go('play/world');assert.match(page(),/Will this film win/);
  assert.doesNotMatch(page(),/Will SOL|Overtime|Yes \d+%/);
  // Search the same event list that the arena displays. No lookup should submit a pick.
@@ -128,6 +128,8 @@ test('arena renders all modes, seals exactly one forecast and shows the private 
  assert.match(filter('rewards'),/href="#pool"/);
  assert.match(filter('<unknown>'),/No matches/);
  assert.match(filter('btc'),/data-val="BTC"/);
+ const ordered=filter('film');
+ assert.ok(ordered.includes('Locked')&&ordered.indexOf('data-val="awards"')<ordered.indexOf('data-val="old"'));
  assert.equal(actions.length,before);
  await click('eventInfo','awards');assert.match(dom('detail').innerHTML,/shared win counts/);
  await click('chooseEvent','awards:yes');assert.match(dom('detail').innerHTML,/Seal Yes/);

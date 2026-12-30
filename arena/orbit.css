@@ -38,7 +38,7 @@ nav .active:after{background:var(--purple)}
  header nav .active,header nav a:hover,header .navMore:hover,html:is([data-page=pass],[data-page=insights],[data-page=invite],[data-page=token]) header .navMore{color:var(--ink)}
  header nav .active:after{display:none}
 }
-@media(max-width:1310px){
+@media(max-width:1360px){
  #user b,#user>.icon{display:none}
  #user{padding:3px;border-radius:50%}
 }
@@ -138,6 +138,7 @@ main.wrap{padding-top:24px}
 .centerTrade .marketSelect .coin{width:28px;height:28px}
 .centerTrade .marketSelect .i-down{color:var(--muted);width:18px;height:18px}
 .marketSelect .i-spark{width:15px;height:15px;color:var(--pink)}
+.centerTrade .marketSelect:focus-visible{outline-offset:0}
 .centerTrade .marketSelect:hover{background:var(--track);border-color:var(--muted)}
 .centerTrade .spot strong{grid-area:2/1;font-size:2.27rem;font-weight:530;line-height:1.26;letter-spacing:-.04em;overflow-wrap:anywhere}
 .centerTrade .spot small{grid-area:3/1;font-size:.8rem;font-weight:620;margin-top:0}
@@ -280,13 +281,13 @@ main.wrap{padding-top:24px}
  #hero #channels a{padding-inline:4px}
  .roomNav svg{display:none}
  .account{gap:1px}
- .roomNav{margin-left:4px}
+ .roomNav{margin-left:3px;padding-inline:9px}
  .centerTrade .spot small span{display:none}
  .finder .found{gap:9px;padding-inline:9px}
  .searchField{padding:0 10px;gap:6px}
  .searchField input{font-size:1rem}
 }
-@media(max-width:374px){
+@media(max-width:380px){
  header .bar{width:calc(100% - 18px)}
  header .logo{font-size:1.26rem}
  .account .ico,.searchOracle{min-width:32px;width:32px;padding:5px}
@@ -317,6 +318,10 @@ main.wrap{padding-top:24px}
  .centerTrade .forecast{padding-top:19px}
  .searchField .icon{display:none}
 }
+@media(max-width:336px){
+ .roomNav{font-size:0;width:35px;padding:0;gap:0}
+ .roomNav svg{display:block;width:18px;height:18px}
+}
 @media(max-width:740px) and (max-height:780px){
  #hero{padding:13px 0 8px}.launch h1{margin-bottom:7px}
  #hero #channels{margin-top:9px}
@@ -324,5 +329,17 @@ main.wrap{padding-top:24px}
  .centerTrade .graph{height:65px}
  .centerTrade .forecast{padding-bottom:10px}
  .centerTrade .ticket .resolution{padding-block:4px}
+}
+@media(max-width:740px) and (max-height:680px){
+ :root,:root[data-theme=dark]{--head:53px}
+ #hero{padding:9px 0 6px}
+ .launch h1{margin-bottom:6px}
+ #hero #channels{margin-top:6px}
+ #hero #channels a{min-height:35px}
+ .centerTrade .marketTools{padding-block:0 4px}
+ .centerTrade .trace{padding-block:7px}
+ .centerTrade .graph{height:57px;margin-top:4px}
+ .centerTrade .ticket .question{margin-block:5px 2px}
+ .centerTrade .choices button{min-height:45px}
 }
 @media(prefers-reduced-motion:reduce){.chartToggle .icon,.choices button:is(.yes,.no){transition:none}}
