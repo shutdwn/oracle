@@ -327,8 +327,10 @@ header nav .boxesNav.active{color:var(--pink)}
 @media(min-width:1131px) and (max-width:1240px){
  .searchOracle{width:165px}
 }
-@media(min-width:1361px) and (max-width:1460px){
- header nav{gap:1.2vw}
+@media(min-width:1361px) and (max-width:1510px){
+ header nav{gap:1.2vw;margin-left:9px}
+ header .account{gap:4px}
+ .searchOracle{width:clamp(178px,13.4vw,200px)}
  #user b{max-width:10ch}
 }
 @media(max-width:740px){
@@ -375,7 +377,7 @@ header nav .boxesNav.active{color:var(--pink)}
 }
 .boxTitle{display:flex;align-items:center;gap:9px}
 .boxFeature .boxTitle h1{
- font-size:clamp(1.9rem,3.38vw,2.52rem);line-height:1.1;letter-spacing:-.055em;word-spacing:0;
+ font-size:clamp(1.9rem,3.38vw,2.52rem);line-height:1.1;letter-spacing:-.047em;word-spacing:.032em;
  font-weight:720;margin:0;color:#fff;white-space:nowrap
 }
 .boxFeature .boxTitle h1 span{color:#efbcff}
@@ -440,18 +442,50 @@ header nav .boxesNav.active{color:var(--pink)}
  .boxCTA{padding:9px;font-size:.71rem}
  .boxCTA .icon{width:14px;height:14px}
 }
-@media(max-width:740px) and (max-height:780px){
+@media(max-width:350px){
+ .boxCTA .icon{display:none}
+ .boxStory{padding-left:2px}
+ .boxTitle{gap:4px}
+ .boxFeature .boxTitle h1{font-size:1.14rem}
+}
+/* Leave room for the prediction controls above the fixed mobile navigation. */
+@media(max-width:740px) and (max-height:850px){
+ :root{--dock:calc(59px + env(safe-area-inset-bottom,0px))}
+ #hero{padding:7px 0}
  .featureStrip{margin-bottom:8px}
  .boxFeature{padding-block:10px;row-gap:5px}
- .tierMini .chest{max-width:73px}
+ .tierMini .chest{max-width:clamp(58px,calc(17vh - 60px),81px)}
  #hero #channels{margin-top:5px}
+ .centerTrade .trace{padding-block:9px}
+ .centerTrade .graph{height:clamp(53px,calc(26vh - 122px),96px)}
+ .centerTrade .forecast{padding-bottom:9px}
 }
-@media(max-width:740px) and (max-height:680px){
+@media(max-width:740px) and (max-height:766px){
+ :root,:root[data-theme=dark]{--head:53px}
  #hero{padding:5px 0}
  .featureStrip{margin-bottom:6px}
  .boxFeature{padding-block:8px}
- .tierMini .chest{max-width:58px}
  .tierMini{gap:0}
  .boxShelf{min-height:0}
  #hero #channels{margin-top:4px}
+ #hero #channels a{min-height:35px}
+ .centerTrade .marketTools{padding-block:0 4px}
+ .centerTrade .trace{padding-block:7px}
+ .centerTrade .graph{margin-top:4px}
+ .centerTrade .ticket .question{margin-block:5px 2px}
+ .centerTrade .choices button{min-height:45px}
+}
+@media(max-width:740px) and (max-height:705px){
+ :root{--dock:calc(56px + env(safe-area-inset-bottom,0px))}
+ #hero{padding:4px 0}
+ .boxFeature{padding-block:7px;row-gap:3px}
+ .tierMini .chest{max-width:54px}
+ .boxFeature .boxTitle h1{font-size:min(5.68vw,1.32rem)}
+ #hero #channels{margin-top:2px}
+ .centerTrade .trace{row-gap:0;padding-block:5px}
+ .centerTrade .pair{margin-bottom:0}
+ .centerTrade .graph{height:clamp(45px,calc(25vh - 115px),60px);margin-top:2px}
+ .centerTrade .forecast{padding-block:15px 6px}
+ .centerTrade .ticket .question{margin-block:3px 1px}
+ .centerTrade .ticket .counter{padding-block:2px}
 }
