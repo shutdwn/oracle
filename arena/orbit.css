@@ -1,126 +1,238 @@
 :root{
- --head:68px;--bg:#f8f8fc;--ink:#171521;--line:#e6e4ed;--faint:#eeeaff;--track:#f4f3f8;
- --purple:#6434da;--muted:#656272;--accent:#7645ed;--sheen:linear-gradient(108deg,#5b36e4,#9e38cd);
- --ambient:#8445ff17;--ambient2:#c84ee21a;--shade:0 4px 18px #31195508;
- --glass:#ffffffbf;--shadow:0 16px 60px -24px #58387945,0 3px 8px #291b4a06;
+ --head:68px;--bg:#faf9fc;--paper:#fff;--ink:#1b1921;--line:#e7e5eb;--faint:#eeeaff;--track:#f4f3f6;
+ --purple:#6434da;--muted:#696572;--accent:#8052e7;--tint:#f7f6f9;
+ --pink:#bb126d;--blush:#ffe8f5;--action:#d50979;--onAction:white;
+ --ambient:#8445ff12;--ambient2:#e74ab10e;--shade:0 4px 18px #31195508;
+ --glass:#ffffffb8;--shadow:0 12px 52px -22px #442b6038,0 2px 6px #24183107;
+ --faceplate:white;--field:#f6f5f8;--edge:#eeecf0;
 }
 :root[data-theme=dark]{
- --bg:#090910;--paper:#13131d;--ink:#f7f6ff;--line:#2c2b39;--faint:#2c2344;--track:#1b1b28;
- --purple:#c2a4ff;--muted:#aaa9bf;--tint:#1a1926;--accent:#ae81ff;
- --sheen:linear-gradient(108deg,#a682ff 7%,#c79cff 52%,#ffa4e1);
- --ambient:#6731ee2b;--ambient2:#a631f828;--glass:#0e0e19d9;
- --shade:0 4px 24px #0001;--shadow:0 26px 72px -22px #03030f9c,0 0 0 5px #b6a0ff08;
+ --bg:#121115;--paper:#1b1a20;--ink:#f9f8fb;--line:#333238;--faint:#322745;--track:#242329;
+ --purple:#c3a8ff;--muted:#b0adb8;--tint:#201f25;--accent:#b48cff;
+ --pink:#ff73c3;--blush:#391e31;--action:#ff55b9;--onAction:#2c0922;
+ --ambient:#824bff16;--ambient2:#ec40ae10;--glass:#18171cad;
+ --shade:0 4px 24px #0001;--shadow:0 18px 60px -20px #07050e70,0 0 0 1px #ffffff05;
+ --faceplate:#141318;--field:#232227;--edge:#28272e;
 }
 body{background:radial-gradient(ellipse 62% 350px at 50% 0%,var(--ambient),transparent)}
 [data-page=play] body{background:none}
-header{padding:0;background:color-mix(in srgb,var(--bg) 88%,transparent);border-bottom:1px solid var(--line);backdrop-filter:blur(18px)}
-header .bar{width:min(1370px,94%);min-height:var(--head);border:0;box-shadow:none;border-radius:0;padding:0;background:none}
+header{padding:0;background:color-mix(in srgb,var(--bg) 85%,transparent);border:0;backdrop-filter:blur(18px)}
+header .bar{width:min(1600px,96%);min-height:var(--head);gap:clamp(8px,1.2vw,20px);border:0;box-shadow:none;border-radius:0;padding:0;background:none}
 header .logo,.account .ico{color:var(--ink)}
-header .logo span{color:var(--purple)}
-.account .ico:hover{background:var(--track)}
+.account .ico{color:var(--muted)}
+.account .ico:hover{background:var(--track);color:var(--ink)}
 #user,#user:hover,[data-theme=dark] #user{background:var(--track);color:var(--ink);border:1px solid var(--line)}
-#user b{max-width:20ch}
-#bell b{background:#b18afa;color:#110e21}
-.roomNav{display:flex;align-items:center;gap:7px;border:1px solid #a687ff40;border-radius:14px;padding:9px 14px;color:var(--purple);background:var(--faint);font-size:.88rem;white-space:nowrap}
-.roomNav:hover,.roomNav.active{color:white;background:#7343ed}
-.roomNav .icon{width:17px;height:17px}
+#user b{max-width:15ch}
+#bell b{background:var(--purple);color:var(--paper)}
+.roomNav{display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:24px;padding:8px 15px;min-height:38px;color:var(--onAction);background:var(--action);font-size:.88rem;white-space:nowrap;font-weight:720}
+.roomNav:hover,.roomNav.active{color:var(--onAction);background:color-mix(in srgb,var(--action) 90%,var(--ink))}
+.roomNav .icon{width:16px;height:16px}
 nav .active:after{background:var(--purple)}
+.searchOracle{border-radius:24px;color:var(--muted);font-weight:520;letter-spacing:0;font-size:.9rem;min-height:38px;background:var(--tint);white-space:nowrap;padding:6px 9px 6px 13px;gap:9px;width:clamp(176px,15.6vw,286px);justify-content:flex-start;margin-right:7px}
+.searchOracle .icon,.searchField .icon{width:19px;height:19px;stroke-width:1.75}
+.searchOracle kbd{margin-left:auto;border-radius:6px;background:var(--line);padding:2px 7px;font:600 .76rem "DM Sans",sans-serif}
+.searchOracle:hover{color:var(--ink);background:var(--track)}
 @media(min-width:741px){
- header nav{flex:1;justify-content:flex-start;margin-left:clamp(12px,3vw,52px)}
- header nav a,header .navMore{color:var(--muted);font-size:clamp(.82rem,1.18vw,.96rem)}
+ header nav{flex:1;justify-content:flex-start;margin-left:clamp(4px,1.25vw,28px);gap:clamp(13px,1.45vw,27px)}
+ header nav a,header .navMore{color:var(--muted);font-weight:570;font-size:clamp(.81rem,1.17vw,1rem)}
  header nav .active,header nav a:hover,header .navMore:hover,html:is([data-page=pass],[data-page=insights],[data-page=invite],[data-page=token]) header .navMore{color:var(--ink)}
- header nav .active:after{inset:auto 12% -1px}
+ header nav .active:after{display:none}
 }
-@media(max-width:1150px){
+@media(max-width:1310px){
  #user b,#user>.icon{display:none}
  #user{padding:3px;border-radius:50%}
- header nav{gap:1.6vw}
+}
+@media(max-width:1130px){
+ .searchOracle{min-width:36px;width:36px;min-height:36px;justify-content:center;background:none;padding:0;border:0;margin:0}
+ .searchOracle span,.searchOracle kbd{display:none}
 }
 @media(min-width:741px) and (max-width:970px){
- header .bar{gap:9px}header nav{margin-left:5px}
- header nav [data-tab=community]{display:none}
+ header .bar{gap:8px}header nav{margin-left:4px;gap:1.55vw}
  header .account{gap:1px}.roomNav{padding:8px 10px}
  .navMore .icon{display:none}
 }
-@media(min-width:741px) and (max-width:835px){
+@media(min-width:741px) and (max-width:850px){
  header nav .fullRank{display:none}header nav .shortRank{display:block}
  .roomNav .icon{display:none}
 }
 main.wrap{padding-top:24px}
 [data-page=play] main.wrap{padding-top:0}
-#hero{padding:clamp(23px,4.6vh,62px) 0 13px}
+#hero{padding:clamp(24px,4.2vh,70px) 0 12px}
 #hero .horizon{
- inset:0 calc(50% - 50vw) auto;height:min(940px,100vh);min-height:740px;
- mask-image:linear-gradient(#000 62%,transparent);
- background:radial-gradient(ellipse 46% 49% at 50% 37%,var(--ambient),transparent),
- radial-gradient(ellipse 25% 43% at 8% 45%,var(--ambient2),transparent),
- radial-gradient(ellipse 25% 43% at 94% 47%,var(--ambient),transparent);
+ inset:0 calc(50% - 50vw) auto;height:min(960px,100vh);min-height:760px;
+ mask-image:linear-gradient(#000 74%,transparent);
+ background:radial-gradient(ellipse 39% 47% at 50% 34%,var(--ambient),transparent),
+ radial-gradient(ellipse 22% 42% at 15% 66%,var(--ambient2),transparent),
+ radial-gradient(ellipse 24% 34% at 86% 33%,var(--ambient),transparent);
 }
-#sky{height:100%;mask-image:none}
-.launch h1{font:560 clamp(2rem,5.1vw,4.6rem)/1.09 "DM Sans",sans-serif;letter-spacing:-.043em;word-spacing:.04em;margin:0 0 15px;text-wrap:balance}
-.launch h1 span{background:var(--sheen);background-clip:text;color:transparent}
-.pulse,.potLink{display:flex;align-items:center;justify-content:center;gap:14px}
+#sky{position:absolute;inset:0;height:100%;width:min(100%,1680px);margin:auto;mask-image:none}
+#sky>*{
+ position:absolute;display:grid;place-items:center;border-radius:50%;aspect-ratio:1;
+ width:var(--size);height:auto;opacity:var(--opacity,.6);filter:blur(var(--blur,6px));rotate:var(--angle,0deg);
+ box-shadow:0 0 28px var(--glow,transparent);
+}
+#sky .ETH{left:8%;top:28%;--angle:-21deg;--size:clamp(50px,5vw,85px);--glow:#748aff36;--blur:5px}
+#sky .SOL{left:19%;top:66%;--angle:18deg;--size:clamp(76px,7.8vw,120px);--glow:#af70ff45;--blur:5px;--opacity:.84}
+#sky .BTC{right:7%;top:36%;--angle:-18deg;--size:clamp(59px,5.9vw,96px);--glow:#ff8e2024;--blur:6px;--opacity:.52}
+#sky .starDisc{right:19%;top:69%;--size:clamp(54px,5.7vw,90px);--angle:14deg;--blur:4px;background:linear-gradient(140deg,#ff7ed6,#8237ff);color:white;--glow:#bc56ff4a}
+.starDisc .icon{width:74%;height:74%}
+#sky i{left:23%;top:7%;background:#3ee7c4;--blur:14px;--size:46px;--opacity:.54;--glow:#4df6c743}
+#sky i+i{left:auto;right:3%;top:79%;background:#ff52ad;--size:38px;--opacity:.48}
+@media(prefers-reduced-motion:no-preference){
+ #sky>*{animation:floatMark 14s ease-in-out infinite alternate}
+ #sky>:nth-child(2n){animation-delay:-8s;animation-duration:18s}
+ #sky>:nth-child(3n){animation-delay:-5s;animation-direction:alternate-reverse}
+ @keyframes floatMark{from{translate:-6px 12px}to{translate:10px -15px}}
+}
+@media(max-width:1100px){
+ #sky .SOL{left:8%}#sky .starDisc{right:8%}#sky i{left:15%}
+}
+@media(max-width:850px){
+ #sky .coin,#sky .starDisc{display:none}
+ #sky i{left:-15px;top:7%;--opacity:.32}#sky i+i{right:-2%;top:24%;--opacity:.38}
+}
+.launch h1{font:535 clamp(2rem,4.9vw,4.55rem)/1.1 "DM Sans",sans-serif;letter-spacing:-.048em;word-spacing:.035em;margin:0 0 15px;text-wrap:balance}
+.launch h1 span{color:var(--ink)}
+.pulse,.potLink{display:flex;align-items:center;justify-content:center;gap:13px}
 .potLink{font-size:.825rem;font-weight:540;gap:7px;color:var(--muted);border:1px solid var(--line);border-radius:32px;padding:5px 12px;background:var(--glass)}
 .potLink:hover{border-color:var(--purple)}
 .potLink b{color:var(--ink);font-weight:700}
 .potLink i{font-style:normal;font-variant-numeric:tabular-nums;color:var(--purple);font-weight:650}
 #online{color:var(--muted);letter-spacing:0;text-transform:none;font-size:.8rem;min-width:0}
 .how{border:1px solid var(--line);border-radius:50%;padding:0;min-height:28px;width:28px;font-size:.85rem;background:var(--glass);color:var(--muted)}
-#hero #channels{padding:0;background:none;border-radius:0;box-shadow:none;margin-top:clamp(14px,2.9vh,32px);gap:6px}
-#channels a{min-height:39px;padding:6px 15px;font-weight:590;font-size:.94rem}
-#channels a[aria-current]{background:var(--faint);color:var(--purple);box-shadow:inset 0 0 0 1px #a079f952}
-#channels a:hover{color:var(--ink)}
-.centerTrade,.centerTrade~.more,[data-page=play] .loading{max-width:636px;margin-inline:auto}
-.centerTrade{padding:7px;border:1px solid color-mix(in srgb,var(--purple) 12%,var(--line));border-radius:27px;box-shadow:var(--shadow)}
-.centerTrade .marketTools{padding:6px 10px 12px;display:flex;align-items:center;flex-wrap:wrap;gap:8px;border:0}
-.centerTrade .assets{gap:1px}
-.centerTrade .assets button{font-size:.84rem;padding:6px 10px;gap:6px;min-height:38px}
-.centerTrade .coin,.centerTrade .assets .i-spark{width:23px;height:23px}
-.centerTrade .marketTools .switcher{margin-left:auto;gap:2px;border-radius:14px;padding:3px}
-.centerTrade .switcher button{border-radius:11px;min-height:32px;padding:4px 10px}
-.centerTrade .switcher button span,.centerTrade .viewSwitch span{display:none}
-.centerTrade .switcher button small{font-weight:660;font-size:.83rem}
-.centerTrade .viewSwitch{padding:6px;min-width:38px;min-height:38px;border-radius:13px}
-.centerTrade .instrument{display:block}
-.centerTrade .trace,.centerTrade .ticket{padding:16px 18px;border:0;border-radius:20px}
-.centerTrade .trace{background:var(--tint);padding-bottom:11px}
-.centerTrade .expanded{min-height:0}
-.centerTrade .graph,.centerTrade .waiting{height:clamp(76px,12.4vh,138px)}
-.centerTrade .quoteTop{margin:3px 0 5px}
-.centerTrade .spot strong{font-size:1.87rem}
-.centerTrade .pair h3{font-size:1rem}
-.centerTrade .spot small{font-size:.81rem}
-.centerTrade .axis{margin-top:0}
-.centerTrade .ticket{padding-bottom:9px}
-.centerTrade .ticket h2{font-size:.9rem;font-weight:550;color:var(--muted);letter-spacing:0}
-.centerTrade .ticket .question{font-size:1.53rem;max-width:none;margin:9px 0 3px}
-.centerTrade .ticket .hint{margin-bottom:16px}
-.centerTrade .resolution{margin-top:12px;padding-top:12px}
-.choices button.yes,.choices button.no{font-size:1.04rem;min-height:48px;border-radius:15px;color:#0c392d;background:#78ecc9;border:0;transition:transform .15s,filter .15s}
-.choices button.no{background:#ff9fbd;color:#500d2a}
-.choices button:is(.yes,.no):hover{filter:brightness(1.075);transform:translateY(-2px)}
+#hero #channels{padding:0;background:none;border-radius:0;box-shadow:none;margin-top:clamp(14px,2.6vh,32px);gap:3px}
+#channels a{min-height:39px;padding:6px 13px;font-weight:560;font-size:.94rem}
+#channels a[aria-current]{background:var(--blush);color:var(--pink);box-shadow:none}
+#channels a:hover{color:var(--ink);background:var(--track)}
+/* Keep the market picker outside live quotes so a price tick cannot move keyboard focus. */
+.centerTrade,.centerTrade~.more,[data-page=play] .loading{max-width:552px;margin-inline:auto}
+#screen .desk.centerTrade{
+ padding:6px;border:1px solid var(--edge);border-radius:28px;box-shadow:var(--shadow);
+ background:var(--faceplate);backdrop-filter:none;
+}
+.centerTrade .marketTools{padding:3px 7px 8px;display:flex;align-items:center;flex-wrap:nowrap;justify-content:space-between;gap:8px;border:0}
+.centerTrade .marketTools .switcher{margin:0;gap:2px;border-radius:24px;padding:0;background:none}
+.centerTrade .marketTools .switcher button{border-radius:22px;min-height:35px;padding:5px 12px;flex-direction:row;flex-wrap:nowrap;gap:5px;font-size:.865rem;font-weight:590}
+.centerTrade .marketTools .switcher .active{background:var(--track);color:var(--ink)}
+.centerTrade .switcher button small{font-weight:550;font-size:.81rem}
+.centerTrade .viewSwitch{padding:6px;min-width:36px;min-height:36px;border-radius:50%;border:0}
+.centerTrade .viewSwitch span{display:none}
+.centerTrade .viewSwitch .icon{width:19px;height:19px}
+.centerTrade .instrument{display:block;position:relative}
+.centerTrade .trace,.centerTrade .forecast{
+ padding:16px 18px;border:1px solid transparent;border-radius:21px;background:var(--field)
+}
+.centerTrade .trace{
+ background:var(--faceplate);border-color:var(--line);padding-bottom:13px;
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:6px;row-gap:2px;
+}
+.centerTrade .expanded,.centerTrade .quoteTop,.centerTrade .spot{display:contents}
+.centerTrade .pair,.centerTrade .graph,.centerTrade .axis,.centerTrade .trend{grid-column:1/-1}
+.centerTrade .pair{grid-row:1;gap:4px;margin-bottom:2px}
+.centerTrade .pair h3,.centerTrade .pair h3 span{color:var(--muted);font-size:.94rem;font-weight:550;letter-spacing:-.01em}
+.centerTrade .pair small{font-size:.775rem}
+.centerTrade .marketSelect{
+ grid-area:2/2;justify-self:end;gap:7px;min-height:40px;padding:5px 11px 5px 6px;border-radius:30px;
+ background:var(--paper);font-size:1rem;letter-spacing:-.02em;font-weight:660;box-shadow:0 1px 4px #00000007;
+}
+.centerTrade .marketSelect .coin{width:28px;height:28px}
+.centerTrade .marketSelect .i-down{color:var(--muted);width:18px;height:18px}
+.marketSelect .i-spark{width:15px;height:15px;color:var(--pink)}
+.centerTrade .marketSelect:hover{background:var(--track);border-color:var(--muted)}
+.centerTrade .spot strong{grid-area:2/1;font-size:2.27rem;font-weight:530;line-height:1.26;letter-spacing:-.04em;overflow-wrap:anywhere}
+.centerTrade .spot small{grid-area:3/1;font-size:.8rem;font-weight:620;margin-top:0}
+.centerTrade .quoteTop .source{grid-area:3/2;justify-self:end;width:auto;gap:6px;font-size:.75rem;margin:0}
+.centerTrade .graph{margin-top:6px;height:clamp(75px,11.2vh,130px)}
+.centerTrade .waiting{grid-area:2/1;height:auto;min-height:58px;justify-items:start}
+.centerTrade .axis{margin:0;font-size:.716rem}
+.centerTrade .axis span:nth-child(2){visibility:hidden}
+.centerTrade .instrument:has(.chartToggle[aria-expanded=false]) :is(.graph,.axis){display:none}
+.centerTrade .instrument:has(.chartToggle[aria-expanded=false]) .trace{padding-bottom:19px}
+.centerTrade .chartToggle{
+ position:relative;z-index:1;display:flex;width:44px;min-height:44px;margin:-20px auto;
+ border-radius:15px;border:4px solid var(--faceplate);background:var(--field);color:var(--ink);padding:0;
+}
+.chartToggle .icon{width:22px;height:22px;rotate:90deg;transition:rotate .22s}
+.chartToggle[aria-expanded=true] .icon{rotate:-90deg}
+.centerTrade .chartToggle:hover{color:var(--pink);background:var(--blush)}
+.centerTrade .ticket{padding:0;border:0;gap:5px}
+.centerTrade .forecast{padding-block:16px 17px}
+.centerTrade .forecast .line{gap:4px}
+.centerTrade .ticket h2{font-size:.91rem;font-weight:540;color:var(--muted);letter-spacing:-.01em}
+.centerTrade .ticket .counter{color:var(--muted);background:none;font-weight:580;font-size:.8rem;padding:3px 0;gap:5px}
+.centerTrade .ticket .counter .icon{width:15px;height:15px}
+.centerTrade .ticket .question{font-size:1.55rem;max-width:none;letter-spacing:-.035em;margin:9px 0 4px;font-weight:530}
+.centerTrade .question b{font-weight:650}
+.centerTrade .ticket .hint{margin:0;font-size:.816rem}
+.centerTrade .ticket .resolution{padding:7px 12px 6px;margin:0;border:none}
+.centerTrade .ticket .choices{gap:5px}
+.choices button.yes,.choices button.no{
+ font-size:1.04rem;min-height:48px;border-radius:16px;font-weight:680;border:0;
+ background:var(--mint);color:var(--good);transition:color .18s,background .18s,transform .15s;
+}
+.choices button.no{background:var(--blush);color:var(--pink)}
+.centerTrade .choices button{min-height:55px;font-size:1.13rem;border-radius:19px}
+@media(hover:hover){
+ .choices button.yes:hover{color:#07382d;background:#5de4b7}
+ .choices button.no:hover{color:var(--onAction);background:var(--action)}
+}
 .choices button:is(.yes,.no):active{transform:scale(.985)}
+.centerTrade .sentiment{margin:8px 12px}
 #statsBar{margin-top:32px}
+
+/* Market selection, search and confirmation share the same dialog. */
+#modal{border-radius:26px;box-shadow:0 18px 100px #09051e40}
+#modal::backdrop{background:#09081170;backdrop-filter:blur(8px)}
+#modal:has(.finder){width:min(480px,94%);padding:18px 12px 12px}
+#modal:has(.finder)>.line{padding:0 6px 0 10px}
+#modal:has(.finder) h2{font-size:1.27rem;letter-spacing:-.028em;font-weight:640}
+#modal .dismiss{background:transparent;border:none;color:var(--muted);border-radius:50%}
+#modal .dismiss:hover{background:var(--track);color:var(--ink)}
+#modal .actions button{border-radius:17px;min-height:48px}
+#modal :is([data-do=seal],[data-do=sealEvent]){background:var(--action);color:var(--onAction);border:none;box-shadow:none}
+#modal :is([data-do=seal],[data-do=sealEvent]):hover{filter:brightness(1.08)}
+.searchField{display:flex;align-items:center;gap:9px;margin:12px 6px 0;padding:0 14px;border:1px solid var(--line);border-radius:24px;background:var(--track);color:var(--muted)}
+.searchField:focus-within{border-color:var(--purple)}
+.searchField input{padding:0;border:0;outline:none;color:var(--ink);background:transparent;font-weight:440;letter-spacing:-.01em}
+.searchField input::placeholder{color:var(--muted)}
+.finder{max-height:55dvh;margin-top:12px;overscroll-behavior:contain;overflow-y:auto;scrollbar-width:thin}
+#searchResults{height:min(430px,55dvh)}
+.finder h3{margin:14px 12px 6px;font-size:.83rem;color:var(--muted);font-weight:620;letter-spacing:0}
+.finder section:first-child h3{margin-top:4px}
+.finder .found{
+ display:flex;align-items:center;gap:13px;background:none;border:0;box-shadow:none;border-radius:15px;
+ padding:12px;min-height:46px;width:100%;text-align:left;line-height:1.25;letter-spacing:-.012em;font-size:.96rem;
+ color:var(--ink);font-weight:560;
+}
+.finder .found:hover,.found[aria-pressed=true]{background:var(--tint)}
+.found:focus-visible{outline-offset:-3px}
+.found>span:not(.coin){flex:1;overflow-wrap:anywhere}
+.found b{font-weight:620}
+.found .icon{color:var(--muted);width:20px;height:20px}
+.found .i-check{color:var(--purple)}
+.found .coin{width:37px;height:37px}
+.found small{font-weight:500;font-size:.81rem;letter-spacing:0}
+.found>small{margin-top:0;color:var(--purple)}
 @media(min-width:741px) and (max-height:805px){
- #hero{padding:21px 0 11px}.launch h1{font-size:min(5.2vw,3.6rem);margin-bottom:10px}
+ #hero{padding:21px 0 10px}.launch h1{font-size:min(5.2vw,3.6rem);margin-bottom:10px}
  #hero #channels{margin-top:14px}
- .centerTrade .trace,.centerTrade .ticket{padding-block:11px}
- .centerTrade .ticket .hint{margin-bottom:13px}
- .centerTrade .resolution{padding-top:9px;margin-top:10px}
+ .centerTrade .trace,.centerTrade .forecast{padding-block:12px}
+ .centerTrade .ticket .resolution{padding-block:5px 4px}
+ .centerTrade .choices button{min-height:50px}
 }
 @media(max-width:740px){
  :root,:root[data-theme=dark]{--head:59px}
  header{backdrop-filter:none;background:var(--bg)}
- header .bar{width:calc(100% - 28px)}
- header .logo{font-size:1.46rem}header .logo img{width:29px;height:29px}
- .roomNav{padding:8px 10px;font-size:.8rem;gap:5px;min-height:36px;border-radius:12px}
+ header .bar{width:calc(100% - 24px);gap:4px}
+ header .logo{font-size:1.44rem}
+ .roomNav{padding:8px 11px;font-size:.8rem;gap:5px;min-height:36px}
  #user{margin-left:3px;min-height:36px;padding:2px}
- .account .ico{min-width:35px;padding:6px}
+ .account .ico,.searchOracle{min-width:35px;padding:6px}
  .account{gap:2px}
  header nav{gap:0}
  main.wrap{padding-top:17px}
  #hero{padding:24px 0 11px}
- .launch h1{font-size:clamp(1.55rem,8.3vw,3rem);margin-bottom:12px}
+ .launch h1{font-size:clamp(1.55rem,8.25vw,3rem);margin-bottom:12px}
  .pulse{gap:10px}
  #online{font-size:.72rem;gap:6px}
  .potLink{padding:5px 10px;font-size:.733rem}
@@ -129,55 +241,88 @@ main.wrap{padding-top:24px}
  #hero #channels a[aria-label=Trending] span{display:block}
  #hero #channels svg.icon{display:none}
  #hero .horizon{min-height:0;height:530px}
- .centerTrade{padding:6px;border-radius:23px}
- .centerTrade .marketTools{display:grid;grid-template-columns:1fr auto;gap:8px;padding:4px 6px 10px}
- .centerTrade .marketTools .switcher{width:100%;grid-column:1/-1}
- .centerTrade .marketTools .switcher button{min-height:35px;gap:4px;padding-inline:2px;flex-direction:row}
- .centerTrade .marketTools .switcher small{font-size:.69rem}
- .centerTrade .marketTools .switcher span{font-size:.755rem;display:inline}
- .centerTrade .assets button{padding-inline:9px}
- .centerTrade .trace,.centerTrade .ticket{padding:12px 12px 9px;border-radius:17px}
- .centerTrade .ticket{padding-bottom:6px}
- .centerTrade .ticket .question{font-size:clamp(1.08rem,5vw,1.4rem)}
- .centerTrade .spot strong{font-size:1.55rem}
- .centerTrade .spot small{font-size:.74rem}
- .centerTrade .spot small span{display:none}
- .centerTrade .graph,.centerTrade .waiting{height:clamp(68px,12vh,115px)}
- .centerTrade .ticket .hint{margin-bottom:13px}
- .centerTrade .resolution{margin-top:11px;padding-top:10px}
- #statsBar{margin-top:20px}
- .choices button.yes,.choices button.no{min-height:45px;font-size:.98rem}
+ #screen .desk.centerTrade{padding:5px;border-radius:24px}
+ .centerTrade .marketTools{padding:2px 5px 7px}
+ .centerTrade .marketTools .switcher{width:auto;gap:1px}
+ .centerTrade .marketTools .switcher button{padding:5px 9px;min-height:36px}
+ .centerTrade .marketTools .switcher button small{font-size:.8rem}
+ .centerTrade .marketTools .switcher button span{font-size:.78rem}
+ .centerTrade .trace,.centerTrade .forecast{padding:13px 13px 12px;border-radius:18px}
+ .centerTrade .pair h3,.centerTrade .pair h3 span{font-size:.84rem}
+ .centerTrade .pair small{font-size:.72rem}
+ .centerTrade .marketSelect{min-height:36px;gap:5px;font-size:.92rem;padding:4px 9px 4px 5px}
+ .centerTrade .marketSelect .coin{width:25px;height:25px}
+ .centerTrade .marketSelect .i-down{width:16px;height:16px}
+ .centerTrade .spot strong{font-size:clamp(1.48rem,7.65vw,2rem)}
+ .centerTrade .spot small{font-size:.755rem}
+ .centerTrade .quoteTop .source{font-size:.71rem}
+ .centerTrade .graph{height:clamp(66px,11.9vh,106px)}
+ .centerTrade .axis{font-size:.69rem}
+ .centerTrade .chartToggle{min-height:40px;width:40px;margin:-18px auto;border-radius:14px}
+ .chartToggle .icon{width:19px;height:19px}
+ .centerTrade .ticket h2{font-size:.84rem}
+ .centerTrade .ticket .counter{font-size:.75rem}
+ .centerTrade .forecast{padding-block:16px 14px}
+ .centerTrade .ticket .question{font-size:clamp(1.08rem,5.2vw,1.42rem);margin-top:8px}
+ .centerTrade .ticket .hint{font-size:.765rem}
+ .centerTrade .ticket .resolution{padding:6px 9px 4px}
+ #statsBar{margin-top:22px}
+ .choices button.yes,.choices button.no{min-height:46px;font-size:1rem}
+ .centerTrade .choices button{min-height:50px;font-size:1.06rem;border-radius:16px}
  .eventHead>div:first-child{flex-wrap:wrap;gap:5px}
 }
+@media(max-width:520px){
+ .centerTrade .marketTools .switcher button span{display:none}
+ .centerTrade .marketTools .switcher button small{font-size:.89rem;font-weight:610}
+ .centerTrade .marketTools .switcher button{padding-inline:clamp(11px,3.4vw,17px)}
+}
 @media(max-width:430px){
- .centerTrade .assets:has(>button:nth-child(4)) button{font-size:.75rem;padding-inline:6px;gap:4px}
- .centerTrade .assets:has(>button:nth-child(4)) :is(.coin,.i-spark){width:18px;height:18px}
+ #hero #channels a{padding-inline:4px}
+ .roomNav svg{display:none}
+ .account{gap:1px}
+ .roomNav{margin-left:4px}
+ .centerTrade .spot small span{display:none}
+ .finder .found{gap:9px;padding-inline:9px}
+ .searchField{padding:0 10px;gap:6px}
+ .searchField input{font-size:1rem}
 }
 @media(max-width:374px){
- .roomNav svg{display:none}
  header .bar{width:calc(100% - 18px)}
  header .logo{font-size:1.26rem}
- header .logo img{width:26px;height:26px;margin-right:5px}
- .account .ico{min-width:32px;padding:5px}
+ .account .ico,.searchOracle{min-width:32px;width:32px;padding:5px}
+ .roomNav{padding-inline:9px;margin-left:2px}
  .pulse{gap:6px}
  #online{font-size:.67rem}
  .potLink{font-size:.67rem;padding:5px 8px}
- #hero #channels a{padding-inline:3px}
+ #hero #channels a{padding-inline:3px;font-size:clamp(.649rem,3.28vw,.75rem)}
  .centerTrade .marketTools{padding-inline:2px}
- .centerTrade .marketTools .switcher span{display:none}
- .centerTrade .marketTools .switcher small{font-size:.79rem}
- .centerTrade .assets button{padding-inline:6px}
- .centerTrade .assets:has(>button:nth-child(4)) button{padding-inline:4px;font-size:.695rem}
- .centerTrade .trace,.centerTrade .ticket{padding-inline:9px}
- .centerTrade .spot strong{font-size:1.35rem}
- .centerTrade .quoteTop .source{width:auto}
+ .centerTrade .marketTools .switcher button{padding-inline:10px}
+ .centerTrade .trace,.centerTrade .forecast{padding-inline:10px}
+ .centerTrade .marketSelect{font-size:.84rem;gap:4px;padding-inline:4px 7px}
+ .centerTrade .marketSelect .coin{width:22px;height:22px}
+ .centerTrade .quoteTop .source,.centerTrade .pair small{font-size:.685rem}
+ .centerTrade .ticket .counter,.centerTrade .ticket h2{font-size:.734rem}
+ .centerTrade .ticket .resolution{padding-inline:5px}
+}
+@media(max-width:355px){
+ header .bar .logo img{width:25px;height:25px;margin-right:4px}
+ header .logo{font-size:1.16rem}
+ .account{gap:0}
+ .roomNav{font-size:.745rem;padding-inline:8px}
+ .centerTrade .marketTools .switcher button{padding-inline:8px}
+ .centerTrade .spot strong{font-size:1.38rem}
+ .centerTrade .ticket .resolution{justify-content:center}
+ .centerTrade .ticket .resolution small{font-size:.667rem}
+ .centerTrade .ticket .resolution .awards span{font-size:.661rem}
+ .centerTrade .forecast{padding-top:19px}
+ .searchField .icon{display:none}
 }
 @media(max-width:740px) and (max-height:780px){
  #hero{padding:13px 0 8px}.launch h1{margin-bottom:7px}
  #hero #channels{margin-top:9px}
- .centerTrade .trace,.centerTrade .ticket{padding-top:9px}
- .centerTrade .graph,.centerTrade .waiting{height:65px}
- .centerTrade .ticket .hint{margin-bottom:9px}
- .centerTrade .resolution{margin-top:8px;padding-top:7px}
+ .centerTrade .trace{padding-block:9px}
+ .centerTrade .graph{height:65px}
+ .centerTrade .forecast{padding-bottom:10px}
+ .centerTrade .ticket .resolution{padding-block:4px}
 }
-@media(forced-colors:active){.launch h1 span{color:CanvasText}}
+@media(prefers-reduced-motion:reduce){.chartToggle .icon,.choices button:is(.yes,.no){transition:none}}

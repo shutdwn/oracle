@@ -1,7 +1,7 @@
 import {portrait,statsPanel,championships,following,socialStrip,conversation,communityBoard,moderation,proposalForm,resolutionForm,buttonIcon,trend} from './social.mjs?v=orbi1';
 import {createStudio,roomPreview} from './room.mjs?v=rise1';
 import {install} from './install.mjs?v=league20';
-import {landscape} from './sky.mjs?v=studio1';
+import {landscape} from './sky.mjs?v=petal1';
 import {channelLinks,eventBoard,eventDialog,eventHistory,refreshLocks} from './events.mjs?v=league20';
 import {icon,coin} from './art.mjs';
 import {watchQuotes,paintQuotes} from './ticker.mjs?v=rise1';
@@ -39,14 +39,14 @@ const hub=buildHub(tools);
 const studio=createStudio();
 let category='crypto',eventFilter='all',panel={},chartCheck=0;
 const orbi=companion(document.querySelector?.('.meetOrbi'));
-let room,ref,selected,layout='focus';
+let room,ref,selected,layout='focus',chartOpen=true;
 try{if(localStorage.getItem('oracle.arenaView')==='grid')layout='grid'}catch{}
 const referralKey='oracle.invite.v1';
 function theme(){
  const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
  document.documentElement.dataset.theme=theme;
  const color=document.querySelector?.('meta[name="theme-color"]');
- if(color)color.content=theme==='dark'?'#090910':'#f8f8fc';
+ if(color)color.content=theme==='dark'?'#121115':'#faf9fc';
  try{localStorage.setItem('oracle.theme',theme)}catch{}
 }
 const extras = [
@@ -151,6 +151,8 @@ function accept(result){
   const open=Object.keys(modes).filter(k=>all[k]?.lock>now());
   if(!mode)mode=open.find(k=>all[k].events.some(e=>!all[k].votes[e.id]))||open[0]||'flash';
   $('error').hidden=true;
+  const search=document.querySelector?.('#queryOracle');
+  if(search)$('searchResults').innerHTML=results(search.value);
   nextRefresh=Date.now()+(screen==='play'&&category!=='crypto'||['admin','beat','picks'].includes(screen)?20000:60000);
   if(result.view!==location.hash)nextRefresh=0;
   render();
@@ -181,15 +183,22 @@ function predict(e,r,focused=false){
  </div>`:'';
  const actions=sealed||(locked?'<div class="locked">'+icon('clock')+' Entries closed</div>':'<div class="actions choices">'+act('yes')+act('no')+'</div>');
  if(focused){
+   const bonus=e.id==='community';
    return `<div class="instrument">
      <div class="trace">
        <div class="line pair"><h3>${titles[e.asset]} <span>/ USD</span></h3><small>Last hour · Coinbase</small></div>
-       <div class="expanded" data-quote="${e.asset}" data-target="${e.level}" data-choice="${vote?.side||''}"></div>
+       <button class="marketSelect" data-do="markets" aria-haspopup="dialog" aria-label="Select market, ${e.asset}${bonus?' bonus':''}">
+         ${coin(e.asset)}${e.asset}${bonus?icon('spark'):''}${icon('down')}
+       </button>
+       <div id="marketChart" class="expanded" data-quote="${e.asset}" data-target="${e.level}" data-choice="${vote?.side||''}"></div>
      </div>
+     <button class="chartToggle" data-do="chart" aria-expanded="${chartOpen}" aria-controls="marketChart" aria-label="${chartOpen?'Hide':'Show'} price chart" title="${chartOpen?'Hide':'Show'} price chart">${icon('arrow')}</button>
      <article class="ticket" aria-label="${titles[e.asset]} prediction">
-       <div class="line"><h2>Make a prediction</h2>${timer()}</div>
-       <h3 class="question">${question}</h3>
-       <p class="hint">${e.shift?'Community target':'Opening price'} · Ties count as No</p>
+       <div class="forecast">
+         <div class="line"><h2>Make a prediction</h2>${timer()}</div>
+         <h3 class="question">${question}</h3>
+         <p class="hint">${e.shift?'Community target':'Opening price'} · Ties count as No</p>
+       </div>
        ${actions}
        <div class="line resolution"><small>Result · ${stamp(r.end)} UTC</small>${awards(e,r)}</div>
      </article>
@@ -227,15 +236,69 @@ function chooseEvent(r){
  selected=event.id;
  return event;
 }
-function assetBar(r){
- return '<div class="assets" role="group" aria-label="Choose a prediction">'+r.events.map(e=>{
-   const bonus=e.id==='community';
-   const name=bonus?'Bonus':e.asset;
-   const sealed=!!r.votes[e.id];
-   return `<button data-do="instrument" data-val="${e.id}" aria-label="${name}${sealed?' sealed':''}" aria-pressed="${e.id===selected}">
-    ${bonus?icon('spark'):coin(e.asset)}${name}${sealed?'<span class="sealed">'+icon('check')+'</span>':''}</button>`;
- }).join('')+'</div>';
+const destinations=[
+ ['play','arena','Crypto arena'],['play/trending','activity','Trending events'],
+ ['play/world','go','Global Events'],['play/sports','ranks','Esports & Sports'],
+ ['challenge','spark','Orbi Challenge'],['picks','insights','My Picks'],
+ ['pool','pool','Rewards · Test pool'],['ranks','ranks','Leaderboard'],
+ ['room','me','My room'],['duels','duels','Duels'],['play/saved','pass','Watchlist'],
+ ['cup','ranks','Championship & teams'],['wrapped','pass','Oracle Wrapped'],
+ ['invite','invite','Invite friends'],['community','community','Community'],
+ ['me','me','My profile'],['pass','pass','Season pass'],['insights','insights','Oracle Intelligence'],
+ ['following','community','Following'],['token','token','Token dashboard']
+];
+function marketRows(match){
+ const r=all?.[mode];
+ return (r?.events||[]).map(e=>{
+   const bonus=e.id==='community'?' · Bonus':'';
+   if(!match(titles[e.asset]+' '+e.asset+bonus+' USD crypto'))return '';
+   const current=screen==='play'&&category==='crypto'&&layout==='focus'&&e.id===selected;
+   const state=r.votes[e.id]?'Sealed':r.lock<=now()?'Locked':'';
+   return `<button class="found" data-do="instrument" data-val="${esc(e.id)}" aria-pressed="${current}">
+     ${coin(e.asset)}<span><b>${titles[e.asset]}${bonus}</b><small>${e.asset} · ${modes[mode].duration} target ${dollar(e.level)}</small></span>
+     ${state?'<small>'+state+'</small>':''}${icon(current?'check':'right')}</button>`;
+ }).join('');
 }
+function results(value){
+ const words=value.trim().toLowerCase().split(/\s+/);
+ const match=s=>words.every(w=>s.toLowerCase().includes(w));
+ const group=(title,items)=>items?'<section><h3>'+title+'</h3>'+items+'</section>':'';
+ const markets=marketRows(match);
+ const found=(a?.fixtures||[]).filter(e=>!e.outcome&&match([e.question,e.series,e.kind,e.category].join(' ')));
+ const events=(value.trim()?found:found.slice(0,3)).map(e=>
+   btn('eventInfo',icon(e.category==='sports'?'ranks':'activity')+'<span><b>'+esc(e.question)+'</b><small>'+esc(e.series)+' · '+(now()>=e.lock?'Locked':'Locks '+stamp(e.lock)+' UTC')+'</small></span>'+icon('right'),e.id,'found')).join('');
+ const links=destinations.filter(([, ,title])=>match(title)).map(([path,glyph,title])=>
+   `<a class="found" href="#${path}">${icon(glyph)}<span>${title}</span>${icon('right')}</a>`).join('');
+ return group('Markets',markets)+group('Events',events)+group('Explore',links)||empty('No matches. Try a coin, team or event.');
+}
+function searchOracle(){
+ show('Search Oracle',`<div class="searchField"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><input type="search" id="queryOracle" autocomplete="off" spellcheck="false" aria-label="Search markets, events and pages" placeholder="Search markets, events and pages"></div>
+   <div class="finder" id="searchResults">${results('')}</div>`);
+ const input=$('queryOracle'),list=$('searchResults');
+ input.focus();
+ input.addEventListener('input',()=>{
+   list.innerHTML=results(input.value);
+   list.scrollTop=0;
+ });
+ input.addEventListener('keydown',e=>{
+   if(e.isComposing)return;
+   const first=list.querySelector('.found');
+   if(e.key==='Enter'){e.preventDefault();first?.click()}
+   if(e.key==='ArrowDown'){e.preventDefault();first?.focus()}
+ });
+ list.addEventListener('keydown',e=>{
+   if(!['ArrowUp','ArrowDown'].includes(e.key))return;
+   const items=Array.from(list.querySelectorAll('.found')),index=items.indexOf(e.target.closest('.found'));
+   e.preventDefault();
+   if(!index&&e.key==='ArrowUp')input.focus();
+   else items[index+(e.key==='ArrowUp'?-1:1)]?.focus();
+ });
+}
+function setLayout(view){
+ layout=view;
+ try{localStorage.setItem('oracle.arenaView',layout)}catch{}
+}
+
 function play(){
  if(category!=='crypto')return chapter(category,eventFilter)+eventBoard(a.fixtures,category,eventFilter,now(),btn,a.hub);
  const r=all[mode];
@@ -246,7 +309,7 @@ function play(){
  const picker=`<div class="switcher" role="group" aria-label="Round duration">${switcher}</div>`;
  const event=r?.events.length?chooseEvent(r):null;
  const focus=layout==='focus';
- const left=focus&&event?assetBar(r):'<h2>Make a prediction</h2>';
+ const left=focus&&event?'':'<h2>Make a prediction</h2>';
  const controls=`<div class="marketTools">${left}${picker}${switchView()}</div>`;
  const more=(!open||r.events.every(e=>r.votes[e.id]))&&other&&other!==mode?
    '<p class="more">'+btn('mode','Play '+modes[other].name+' →',other,'soft')+'</p>':'';
@@ -634,12 +697,35 @@ async function act(t,v){
    if(available&&(!all[mode]||now()>=all[mode].lock||all[mode].events.every(e=>all[mode].votes[e.id]))){mode=available;render()}
    $('screen').scrollIntoView({block:'start',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});$('screen').focus({preventScroll:true});break;
  }
- case 'layout':{
-   layout=layout==='grid'?'focus':'grid';
-   try{localStorage.setItem('oracle.arenaView',layout)}catch{}
-   render();break;
+ case 'search':searchOracle();break;
+ case 'markets':
+   show('Select a market','<div class="finder">'+marketRows(()=>true)+'</div>');
+   $('detail').querySelector('[aria-pressed="true"]')?.focus();
+   break;
+ case 'chart':{
+   chartOpen=!chartOpen;
+   const button=document.querySelector?.('.chartToggle');
+   if(button){
+     button.setAttribute('aria-expanded',String(chartOpen));
+     button.setAttribute('aria-label',button.title=(chartOpen?'Hide':'Show')+' price chart');
+   }
+   break;
  }
- case 'instrument':selected=v;render();break;
+ case 'layout':setLayout(layout==='grid'?'focus':'grid');render();break;
+ case 'instrument':{
+   check(all?.[mode]?.events.some(e=>e.id===v),'Market unavailable. Refresh and try again.');
+   selected=v;
+   if(layout!=='focus')setLayout('focus');
+   const fromSearch=!!document.querySelector?.('#queryOracle');
+   close();
+   if(screen!=='play'||category!=='crypto')location.hash='play';
+   else{
+     render();
+     document.querySelector?.('.marketSelect')?.focus({preventScroll:true});
+   }
+   if(fromSearch)window.scrollTo(0,0);
+   break;
+ }
  case 'mode':mode=v;render();if(!all[v]||now()>=all[v].end)accept(await request());break;
  case 'period':period=v;render();break;
  case 'select':{
@@ -687,12 +773,18 @@ async function run(fn){
  try{await fn()}catch(e){if(e.name!=='AbortError')issue(e)}
  finally{busy=false}
 }
+document.addEventListener('keydown',e=>{
+ if(e.key!=='/'||e.defaultPrevented||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||$('modal').open)return;
+ if(e.target.isContentEditable||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
+ e.preventDefault();
+ searchOracle();
+});
 document.addEventListener('click',e=>{
  const button=e.target.closest('[data-do]');
  if(e.target.closest('a.logo')&&screen==='play')window.scrollTo(0,0);
  if(button){
    const {do:action,val=''}=button.dataset;
-   if(busy&&(['more','theme','alerts','help','orbi','close','account','feed','play'].includes(action)||data&&['instrument','layout'].includes(action)))act(action,val).catch(issue);
+   if(busy&&(['more','theme','alerts','help','orbi','close','account','feed','play','search'].includes(action)||data&&['instrument','layout','markets','chart'].includes(action)))act(action,val).catch(issue);
    else run(()=>act(action,val));
  }
  if(e.target.closest('a[href^="#"]')&&$('modal').open)close();

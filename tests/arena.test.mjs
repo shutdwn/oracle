@@ -81,7 +81,17 @@ test('arena renders all modes, seals exactly one forecast and shows the private 
  await flush();
  assert.match(page(),/Make a prediction/);
  assert.match(page(),/class="instrument"/);
+ assert.match(page(),/Select market, SOL/);
+ assert.match(page(),/aria-expanded="true" aria-controls="marketChart"/);
+ await click('chart');
+ await click('markets');
+ assert.equal(dom('heading').textContent,'Select a market');
+ assert.match(dom('detail').innerHTML,/Bitcoin/);
+ assert.match(dom('detail').innerHTML,/15m target \$50,000.00/);
  await click('instrument','BTC');
+ assert.equal(dom('modal').open,false);
+ assert.match(page(),/aria-expanded="false" aria-controls="marketChart"/);
+ await click('chart');
  assert.match(page(),/data-quote="BTC"/);
  assert.match(page(),/Will BTC finish/);
  assert.doesNotMatch(page(),/Will SOL finish/);
@@ -89,6 +99,7 @@ test('arena renders all modes, seals exactly one forecast and shows the private 
  assert.equal((page().match(/class="panel market"/g)||[]).length,3);
  assert.equal(dataStore.get('oracle.arenaView'),'grid');
  await click('layout');
+ assert.match(page(),/aria-label="Hide price chart"/);
  assert.match(page(),/data-quote="BTC"/);
  await click('instrument','SOL');
  for(const [mode,xp] of [['weekly',500],['daily',100],['hourly',25],['flash',10]]){
@@ -103,6 +114,21 @@ test('arena renders all modes, seals exactly one forecast and shows the private 
  payload.arena.fixtures=[fixture,{...fixture,id:'iem',category:'sports',kind:'esports',question:'Overtime?'},{...fixture,id:'nhl',category:'sports',kind:'nhl',question:'Team wins?'}];
  await click('retry');go('play/world');assert.match(page(),/Will this film win/);
  assert.doesNotMatch(page(),/Will SOL|Overtime|Yes \d+%/);
+ // Search the same event list that the arena displays. No lookup should submit a pick.
+ const before=actions.length,search=dom('queryOracle'),hooks={};
+ search.addEventListener=(k,fn)=>hooks[k]=fn;
+ const filter=value=>{search.value=value;hooks.input();return dom('searchResults').innerHTML};
+ events.keydown({key:'/',target:{closest:()=>true},preventDefault:()=>assert.fail('Shortcut captured while editing')});
+ assert.equal(dom('modal').open,false);
+ events.keydown({key:'/',target:{},preventDefault:noop});
+ assert.equal(dom('heading').textContent,'Search Oracle');
+ assert.match(filter('  FiLm  win '),/data-do="eventInfo" data-val="awards"/);
+ assert.doesNotMatch(filter('overtime'),/Will this film win/);
+ assert.match(filter('overtime'),/data-val="iem"/);
+ assert.match(filter('rewards'),/href="#pool"/);
+ assert.match(filter('<unknown>'),/No matches/);
+ assert.match(filter('btc'),/data-val="BTC"/);
+ assert.equal(actions.length,before);
  await click('eventInfo','awards');assert.match(dom('detail').innerHTML,/shared win counts/);
  await click('chooseEvent','awards:yes');assert.match(dom('detail').innerHTML,/Seal Yes/);
  assert.equal(actions.filter(x=>x.mode==='event').length,0);
@@ -112,6 +138,11 @@ test('arena renders all modes, seals exactly one forecast and shows the private 
  go('play/sports');assert.match(page(),/Overtime/);assert.match(page(),/Team wins/);
  await click('eventFilter','esports');assert.doesNotMatch(page(),/Team wins/);
  await click('eventFilter','sport');assert.doesNotMatch(page(),/Overtime/);
+ await click('layout');await click('search');await click('instrument','ETH');
+ assert.equal(location.hash,'play');
+ assert.equal(dataStore.get('oracle.arenaView'),'focus');
+ go('play');assert.match(page(),/Will ETH finish/);
+ assert.equal(actions.filter(x=>x.type==='pick').length,2);
  go('me');assert.match(page(),/Event predictions/);assert.match(page(),/Will this film win/);
  go('room');assert.match(page(),/My room/);
  await click('studio','wear:dawn');await click('studio','edit:pet');await click('studio','wear:slime');
