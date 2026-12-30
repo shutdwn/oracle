@@ -179,6 +179,15 @@ test('arena renders all modes, seals exactly one forecast and shows the private 
  go('picks');await flush();assert.match(page(),/No picks waiting for results/);
  go('picks/analytics');await flush();assert.match(page(),/All time/);
  go('wrapped/last');await flush();assert.match(page(),/60%/);
+ go('live/flash/SOL');await flush();assert.match(page(),/Live Arena/);
+ assert.match(page(),/Your pick · YES/);
+ go('swipe');await flush();assert.match(page(),/Oracle Swipe/);
+ const countBefore=actions.filter(x=>x.type==='pick').length;
+ await click('swipe','skip');await click('swipe','yes');
+ assert.equal(dom('heading').textContent,'Seal prediction?');
+ await click('close');assert.equal(actions.filter(x=>x.type==='pick').length,countBefore);
+ go('evolution');await flush();assert.match(page(),/Baby Orbi/);assert.match(page(),/Legendary/);
+ go('boxes');await flush();assert.match(page(),/Mystery Boxes/);assert.match(page(),/1.5 SOL/);
  assert.ok(actions.every(x=>x.season==='zero'));
 });
 

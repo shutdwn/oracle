@@ -1,10 +1,12 @@
+import {shortcuts,expand,liveLink,record,pinRound,verdict,liveView,tickLive,deck,swipePage,installSwipe} from './live.mjs?v=live1';
+import {adorn,evolution,evolutionPanel,shopPage,storeAction} from './collect.mjs?v=live1';
 import {portrait,statsPanel,championships,following,socialStrip,conversation,communityBoard,moderation,proposalForm,resolutionForm,buttonIcon,trend} from './social.mjs?v=orbi1';
-import {createStudio,roomPreview} from './room.mjs?v=rise1';
+import {createStudio,roomPreview} from './room.mjs?v=live1';
 import {install} from './install.mjs?v=league20';
 import {landscape} from './sky.mjs?v=petal1';
 import {channelLinks,eventBoard,eventDialog,eventHistory,refreshLocks} from './events.mjs?v=league20';
 import {icon,coin} from './art.mjs';
-import {watchQuotes,paintQuotes} from './ticker.mjs?v=rise1';
+import {watchQuotes,paintQuotes} from './ticker.mjs?v=live1';
 import {buildHub,questRows,styleFor,styledFace,level} from './progress.mjs?v=orbi1';
 import {duelsPage,duelForm} from './duels.mjs?v=orbit1';
 import {observe,inbox} from './alerts.mjs?v=rise1';
@@ -41,6 +43,9 @@ let category='crypto',eventFilter='all',panel={},chartCheck=0;
 const orbi=companion(document.querySelector?.('.meetOrbi'));
 let room,ref,selected,layout='focus',chartOpen=true;
 try{if(localStorage.getItem('oracle.arenaView')==='grid')layout='grid'}catch{}
+let pin=null,wide=false,inline=false,dismissed='',nextPoll=0,currentCard;
+const skipped=new Set();
+const launchLinks=[['live','activity','Live Arena'],['swipe','go','Oracle Swipe'],['boxes','pool','Mystery Boxes'],['evolution','spark','Orbi Evolution']];
 const referralKey='oracle.invite.v1';
 function theme(){
  const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
@@ -56,6 +61,7 @@ const extras = [
 ];
 function more(){
  const links = [
+  ...launchLinks,
   ...(a?.hub?.admin?[['admin','quests','Event administration']]:[]),
   ['challenge','arena','Orbi Challenge'],['picks','insights','My Predictions'],['wrapped','pass','Oracle Wrapped'],['room','me','My room'],['cup','ranks','Championship & teams'],['play/saved','arena','Watchlist'],['following','community','Following'],
   ['pass','pass','Season Pass & daily quests'], ['duels','duels','Private duels & PvP'],
@@ -237,6 +243,7 @@ function chooseEvent(r){
  return event;
 }
 const destinations=[
+ ...launchLinks,
  ['play','arena','Crypto arena'],['play/trending','activity','Trending events'],
  ['play/world','go','Global Events'],['play/sports','ranks','Esports & Sports'],
  ['challenge','spark','Orbi Challenge'],['picks','insights','My Picks'],
@@ -310,6 +317,7 @@ function setLayout(view){
 function play(){
  if(category!=='crypto')return chapter(category,eventFilter)+eventBoard(a.fixtures,category,eventFilter,now(),btn,a.hub);
  const r=all[mode];
+ if(inline&&pin)return liveView(pin,a,me,now(),wide,true);
  const other=Object.keys(modes).find(k=>all[k]?.lock>now()&&all[k].events.some(e=>!all[k].votes[e.id]));
  const switcher=Object.entries(modes).map(([k,m])=>
    `<button data-do="mode" data-val="${k}" aria-pressed="${k===mode}" aria-label="${m.name} ${m.duration}" title="${m.name} · ${m.duration}" class="${k===mode?'active':''}"><span>${m.name}</span><small>${m.duration}</small></button>`).join('');
@@ -318,7 +326,7 @@ function play(){
  const event=r?.events.length?chooseEvent(r):null;
  const focus=layout==='focus';
  const left=focus&&event?'':'<h2>Make a prediction</h2>';
- const controls=`<div class="marketTools">${left}${picker}${switchView()}</div>`;
+ const controls=`<div class="marketTools">${left}${picker}${focus&&event?liveLink(mode,event):''}${switchView()}</div>`;
  const more=(!open||r.events.every(e=>r.votes[e.id]))&&other&&other!==mode?
    '<p class="more">'+btn('mode','Play '+modes[other].name+' →',other,'soft')+'</p>':'';
  if(!event)return '<div class="desk panel">'+controls+empty('Waiting for updated Coinbase prices.')+'</div>';
@@ -368,7 +376,8 @@ function profile(p,mine=false){
     '<div class="numbers">'+label('Global rank',p.position?'#'+p.position:'—')+label('Win rate',info.rate)+label('Wins',p.wins)+label('Losses',p.played-p.wins)+label('Win streak',p.streak)+label('Best streak',p.best)+'</div>'+
     meter(r.pct)+'<p>'+(r.next?fmt(r.next.min-p.points)+' XP to '+r.next.name:'Highest rank achieved')+'</p></div>'+
     (mine?'<div class="actions myLinks"><a href="#picks">My Predictions →</a><a href="#wrapped">Oracle Wrapped →</a></div>':'')+
-    roomPreview(p,mine)+statsPanel(p,a.hub||{},mine,btn)+
+    record(a.panel===(mine?'me':'player')?a.crowd:null)+
+    (mine?evolutionPanel(p.points,a.shop?.worn):'')+roomPreview(p,mine)+statsPanel(p,a.hub||{},mine,btn)+
     '<div class="below"><div class="panel"><h3>Achievements</h3>'+badges(p).map(([name,text,done])=>'<div class="row person '+(done?'earned':'dim')+'"><span class="token">'+(done?'✦':'○')+'</span><div><b>'+name+'</b><small>'+text+'</small></div></div>').join('')+'</div>'+
     '<div class="panel"><h3>Ranks</h3>'+tiers.map(([name,n],i)=>line((r.name===name?'● ':'')+name,fmt(n)+' XP')).join('')+'</div></div>'+
     (mine?historyList():'');
@@ -404,7 +413,36 @@ function community(){
     (data.proposals.map(x=>line(x.asset+' '+(x.shift>0?'+':'')+x.shift+'% '+(x.mine?'· yours':''),x.votes+' votes '+(data.voted===x.id?pill('Voted','live'):can?btn('vote','Vote',x.id,'soft'):''))).join('')||empty('No proposals yet.'))+
     '<p>'+(can?'One proposal and one movable vote per profile. Voting closes at 18:00 UTC.':'Voting is closed for today.')+'</p></div></div>'+recent()+'</div>';
 }
+function watchRound(){
+ const [,m,asset]=location.hash.split('/');
+ pin??=pinRound(all,m,asset,now());
+ return liveView(pin,a,me,now(),wide)+record(a.panel==='live'?a.crowd:null);
+}
+function swipe(){
+ const next=swipePage(deck(all,a.fixtures,now()),skipped,currentCard?.key);
+ currentCard=next.card;
+ return next.html;
+}
+function onSwipe(side,key){
+ if(screen!=='swipe'||!key||key!==currentCard?.key||$('modal').open)return;
+ if(currentCard.lock<=now()){render();return}
+ if(side==='skip'){skipped.add(key);render();return}
+ if(!['yes','no'].includes(side))return;
+ return act(currentCard.market?'select':'chooseEvent',key+':'+side);
+}
 function render(){
+  if(pin&&pin.round.end<now()-3600000&&!pin.official&&!a.finals?.[pin.key]){
+    pin=pinRound(all,pin.mode,pin.event.id,now());if(inline){inline=false;wide=false;pin=null}
+  }
+  if(pin&&all[pin.mode]?.start===pin.round.start)pin.side=all[pin.mode].votes[pin.event.id]?.side;
+  const mascot=document.querySelector?.('.meetOrbi');
+  if(mascot){
+    const progress=evolution(me.points);
+    mascot.dataset.stage=progress.index;
+    mascot.title=progress.name+' · Lv. '+progress.level;
+    $('orbiWear').innerHTML=adorn(a.shop?.worn);
+  }
+  document.documentElement.classList?.toggle('wideChart',wide);
   $('user').innerHTML=styledFace(me)+'<b>@'+esc(me.alias)+'</b>'+icon('down');
   $('user').disabled=false;
   if($('user').dataset)$('user').dataset.division=division(a.division?.previous);
@@ -423,11 +461,14 @@ function render(){
     n.classList.toggle('active',current);
     if(current)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');
   });
-  const needData=['picks','wrapped','challenge','beat'].includes(screen)&&data.view!==location.hash;
+  const needData=['picks','wrapped','challenge','beat','boxes'].includes(screen)&&data.view!==location.hash;
   $('screen').innerHTML=needData?'<div class="empty">Loading…</div>':({play,
+   live:watchRound,swipe,boxes:()=>shopPage(a.shop,me),
+   evolution:()=>title('Orbi Evolution','Play predictions to grow your companion.', '<a href="#room">My room →</a>')+evolutionPanel(me.points,a.shop?.worn)+record(a.panel==='evolution'?a.crowd:null),
    challenge:()=>challengePage(a.challenge),beat:()=>beatPage(a.beat,panel.beat,now()),
-   wrapped:()=>wrappedPage(a.wrapped,me,panel.filter),picks:()=>pickJournal(a.journal,panel.filter,now()),
+   wrapped:()=>wrappedPage(a.wrapped,me,panel.filter),picks:()=>pickJournal(a.journal,panel.filter,now())+record(a.crowd),
    room:()=>studio.display(a,me,focusId)+gallery(a,me,focusId),ranks:leaders,pool,community:()=>communityBoard(a.hub||{},btn)+community(),cup:()=>leagueInfo(a.division)+championships(a.hub||{},me,btn),following:()=>following(a.hub||{}),admin:()=>moderation(a,btn,now()),duels:()=>duelsPage(a,me,now(),room,tools),pass:()=>hub.pass(a,me,now()),token:hub.token,insights:()=>hub.intelligence(a),invite:()=>hub.invite(a,me),me:()=>profile(me,true),player:()=>profile(a.board.find(p=>p.id===focusId)||(a.focus?.id===focusId&&a.focus),me.id===focusId)})[screen]();
+  if(screen==='play')$('screen').insertAdjacentHTML?.('beforeend',shortcuts);
   $('afterRound').hidden=screen!=='play';
   $('afterRound').innerHTML=screen==='play'?socialStrip(a.fixtures||[],a.hub||{},btn,now())+discovery()+afterRound():'';
   paintQuotes();tick();
@@ -440,6 +481,22 @@ function tick(){
     if(refreshLocks(now()))render();
     return;
   }
+  if(screen==='swipe'&&currentCard&&now()>=currentCard.lock){render();return}
+  if(screen==='live'||inline){
+    if(!pin)return;
+    const done=verdict(pin,a.finals,now()),r=pin.round;
+    tickLive(pin,done,now());
+    if(r.lock<=now()&&document.querySelector?.('[data-do="joinLive"]')){render();return}
+    if(!done&&now()>=r.lock&&(!a.finals?.[pin.key]||now()>=r.end)&&Date.now()>nextPoll){
+      nextPoll=Date.now()+6000;nextRefresh=0;
+    }
+    return;
+  }
+  if(screen==='play'&&layout==='focus'&&all[mode]?.end>now()&&all[mode].end-now()<=60000&&
+    dismissed!==mode+':'+all[mode].start&&all[mode].lock<=now()){
+    pin=pinRound(all,mode,selected,now());
+    if(pin){inline=true;render();return}
+  }
   const c=$('countdown');if(!c||!data)return;
   const r=screen==='pool'?data.round:all[mode];
   if(!r){c.textContent='Updating prices';return}
@@ -448,6 +505,7 @@ function tick(){
   if(!isPool&&locked&&$('screen').querySelector('.choices'))render();
 }
 function route(){
+  pin=null;inline=false;wide=false;nextPoll=0;
   const [hash,id]=location.hash.slice(1).split('/');
   const selectedChannel=hash==='play'&&['live','saved','trending'].includes(id)?'trending':hash==='play'&&['world','sports'].includes(id)?id:'crypto';
   if(category!==selectedChannel||selectedChannel==='trending')eventFilter=['live','saved'].includes(id)?id:'all';
@@ -457,8 +515,9 @@ function route(){
     if(hash==='invite'&&/^[1-9][0-9]{0,13}$/.test(id))localStorage.setItem(referralKey,id);
     const saved=localStorage.getItem(referralKey);ref=saved&&/^[1-9][0-9]{0,13}$/.test(saved)?Number(saved):undefined;
   }catch{}
-  screen=hash==='invite'&&id?'play':['play','challenge','picks','beat','wrapped','cup','following','admin','ranks','pool','community','me','player','room','duels','pass','token','invite','insights'].includes(hash)?hash:'play';
+  screen=hash==='invite'&&id?'play':['play','live','swipe','boxes','evolution','challenge','picks','beat','wrapped','cup','following','admin','ranks','pool','community','me','player','room','duels','pass','token','invite','insights'].includes(hash)?hash:'play';
   panel=section(screen,location.hash);
+  if(['live','boxes','swipe','evolution'].includes(screen))panel.panel=screen;
   focusId=['player','room'].includes(screen)&&/^[1-9][0-9]{0,13}$/.test(id)?Number(id):undefined;
   $('hero').hidden=screen!=='play';
   if(screen!=='room'||focusId)studio.clear();
@@ -478,7 +537,7 @@ function meetOrbi(){
   show('Meet Orbi',
    '<div class="orbiSky"><img src="./arena/orbi.png" width="192" height="192" alt="Orbi wearing a violet hood and holding a glowing crystal ball"></div>'+
    '<p>Orbi is the keeper of the Oracle observatory. Spot the mint star on the hood when you visit your room. Your picks unlock new cloaks, companions and treasures.</p>'+
-   '<div class="actions"><a class="primary" href="#room">My room →</a>'+btn('help','How to play','','soft')+'</div>'+
+   '<div class="actions"><a class="primary" href="#evolution">Orbi Evolution</a><a class="soft" href="#boxes">Mystery Boxes</a><a href="#room">My room →</a></div>'+
    '<h3>Get the artwork</h3><div class="orbiDownloads">'+
    '<a href="./arena/orbi-512.png" download="Oracle-avatar.png">Avatar</a>'+
    '<a href="./arena/orbi-cover.jpg" download="Oracle-header.jpg">Cover</a>'+
@@ -596,6 +655,33 @@ async function onSocial(t,v){
 }
 
 async function act(t,v){
+ if(['inspectBox','checkout','buyBox','checkBox','wearItem'].includes(t)){
+   check(screen==='boxes'&&a?.shop,'Open the shop to refresh your collection.');
+   return storeAction(t,v,{shop:a.shop,me,show,request,refresh,close,toast});
+ }
+ if(t==='swipe')return onSwipe(v,currentCard?.key);
+ if(t==='replayDeck'){skipped.clear();render();return}
+ if(t==='wideChart'&&pin){
+   wide=!wide;
+   $('liveStage').classList.toggle('cinema',wide);
+   document.documentElement.classList.toggle('wideChart',wide);
+   const b=document.querySelector('[data-do="wideChart"]');
+   b.setAttribute('aria-pressed',String(wide));
+   b.setAttribute('aria-label',b.title=wide?'Exit fullscreen':'Fullscreen');
+   b.innerHTML=wide?icon('close'):expand;
+   return;
+ }
+ if(t==='leaveFinal'||t==='nextLive'){
+   if(pin)dismissed=pin.key;
+   if(t==='nextLive'&&pin)pin=pinRound(all,pin.mode,pin.event.id,now());
+   if(inline){inline=false;pin=null}
+   wide=false;render();return;
+ }
+ if(t==='joinLive'){
+   const [m,id]=v.split(':');
+   check(pin&&all[m]?.start===pin.round.start&&all[m].lock>now(),'Entries closed.');
+   mode=m;selected=id;setLayout('focus');location.hash='play';return;
+ }
  if(t==='beginChart'||t==='answerChart'){
    const [value,side]=v.split(':');
    check(a.challenge&&screen==='challenge','Open today’s challenge first.');
@@ -781,7 +867,9 @@ async function run(fn){
  try{await fn()}catch(e){if(e.name!=='AbortError')issue(e)}
  finally{busy=false}
 }
+installSwipe((side,key)=>run(()=>onSwipe(side,key)));
 document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&wide&&!$('modal').open){act('wideChart','').catch(issue);return}
  if(e.key!=='/'||e.defaultPrevented||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||$('modal').open)return;
  if(e.target.isContentEditable||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
  e.preventDefault();
@@ -806,7 +894,7 @@ window.addEventListener('hashchange',()=>{
    stage.classList.remove('screenEntrance');void stage.offsetWidth;stage.classList.add('screenEntrance');
  }
  if(oldScreen!=='play'||screen!=='play'||oldCategory===category)window.scrollTo(0,0);
- if(['wrapped','beat','picks','challenge'].includes(screen)){
+ if(['wrapped','beat','picks','challenge','live','swipe','boxes','evolution'].includes(screen)){
    nextRefresh=0;
    if(!busy)run(refresh);
  }
@@ -833,6 +921,6 @@ setInterval(()=>{
 setInterval(()=>{
  if(!data||document.hidden||busy||$('modal').open)return;
  tick();
- if(['asset','shift'].includes(document.activeElement?.id))return;
+ if(['asset','shift'].includes(document.activeElement?.id)||$('swipeCard')?.classList?.contains('dragging'))return;
  if(Date.now()>=nextRefresh&&!(screen==='challenge'&&a.challenge?.plays.at(-1)?.until>now()&&!a.challenge.plays.at(-1).finish))run(refresh);
 },1000);

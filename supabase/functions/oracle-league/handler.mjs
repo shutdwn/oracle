@@ -1,3 +1,4 @@
+import {boxRequest,ShopError} from './payments.mjs';
 const origin='https://shutdwn.github.io';
 const headers={
   'Access-Control-Allow-Origin':origin,
@@ -8,7 +9,7 @@ const headers={
   'Content-Type':'application/json',
   'X-Content-Type-Options':'nosniff'
 };
-const actions=new Set(['state','restore','rename','pick','propose','vote','audit','avatar','ledger','challenge','verify','duel','join','style','social']);
+const actions=new Set(['state','restore','rename','pick','propose','vote','audit','avatar','ledger','challenge','verify','duel','join','style','social','box']);
 const messages=new Set([
   'Invalid room','Item locked','Room changed. Reload before saving.',
   'Invalid choice','Not available','Please wait before commenting again','Use plain text without links or codes',
@@ -66,7 +67,7 @@ async function verifyProof({publicKey,signature,nonce}){
   const message=new TextEncoder().encode(walletMessage(address,nonce));
   if(await crypto.subtle.verify({name:'Ed25519'},key,sig,message))return address;
 }
-export function createHandler(rpc,salt='test') {
+export function createHandler(rpc,salt='test',storeRpc,chain) {
   const bursts=new Map();
   let until=0;
   return async req=>{
@@ -83,11 +84,18 @@ export function createHandler(rpc,salt='test') {
     const count=bursts.get(visitor_hash)||0;
     if(count>=45||bursts.size>=10000)return fail(429,'Please wait a minute and retry.');
     bursts.set(visitor_hash,count+1);
+    if(action.type==='box'){
+      if(!storeRpc)return fail(503,'Store unavailable.');
+      try{
+        const data=await boxRequest({visitor_hash,action,rpc:storeRpc,encode:solAddress,chain});
+        return Response.json(data,{headers});
+      }catch(e){return fail(409,e instanceof ShopError?e.message:'Store unavailable. Check your order again.')}
+    }
     const {type,alias,round,id,side,asset,shift,mode,version,avatar,focus,nonce}=action;
     const safe={type,alias,round,id,side,asset,shift,mode,version,avatar,focus};
     if(action.season==='zero'){
       safe.season='zero';
-      if(['play','picks','challenge','beat','wrapped','me','room','player','cup','ranks','other'].includes(action.panel)){
+      if(['play','picks','challenge','beat','wrapped','me','room','boxes','evolution','live','swipe','player','cup','ranks','other'].includes(action.panel)){
         safe.panel=action.panel;
         if(['active','settled','wins','history','analytics','last','current'].includes(action.filter))safe.filter=action.filter;
         if(Number.isSafeInteger(action.page)&&action.page>=0&&action.page<=100000)safe.page=action.page;

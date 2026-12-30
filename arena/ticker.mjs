@@ -16,20 +16,23 @@ export function spark(data){
    <circle cx="156" cy="${y(data.at(-1))}" r="3.3" fill="currentColor"/>
  </svg>`;
 }
-export function quote(asset,tape,goal,vote,now,expanded=false){
- const history=tape?.series||[],latest=live.get(asset);
+export function quote(asset,tape,goal,vote,now,expanded=false,cut=0,close=0){
+ const frozen=cut>0&&now>=cut;
+ const history=frozen?(tape?.series||[]).filter(p=>p[0]<cut):tape?.series||[];
+ if(frozen&&close>0)history.push([cut,close]);
+ const latest=frozen?null:live.get(asset);
  const fresh=latest&&Math.abs(latest.at-now)<35000;
  const price=fresh?latest.price:history.at(-1)?.[1],at=fresh?latest.at:history.at(-1)?.[0];
  if(!price||!at)return '<small class="waiting">Waiting for market data</small>';
  const stale=now-at>180000;
- const series=history.filter(p=>p[0]>=now-3600000&&p[0]<at);
+ const series=history.filter(p=>p[0]>=(frozen?cut:now)-3600000&&p[0]<at);
  series.push([at,price]);
  const points=series.map(p=>p[1]);
  const change=(price/goal-1)*100;
  const good=vote&&!stale&&((price>goal)===(vote.side==='yes'));
- const trend=vote&&!stale?`<small class="trend ${good?'gain':'loss'}">${good?'Currently ahead':'Currently behind'} · provisional</small>`:'';
+ const trend=vote&&!stale&&!frozen?`<small class="trend ${good?'gain':'loss'}">${good?'Currently ahead':'Currently behind'} · provisional</small>`:'';
  const when=new Date(at).toISOString().slice(11,16);
- const state=fresh?'Live':stale?'Last quote':'Snapshot';
+ const state=frozen?(close?'Official':'Last quote'):fresh?'Live':stale?'Last quote':'Snapshot';
  const tone=change>=0?'gain':'loss';
  if(expanded){
    return `<div class="quoteTop">
@@ -95,12 +98,19 @@ export function paintQuotes(){
  const {prices,now}=read();
  for(const box of document.querySelectorAll('[data-quote]')){
   const {quote:asset,target,choice}=box.dataset;
-  const markup=quote(asset,prices?.[asset],+target,choice?{side:choice}:null,now,box.classList.contains('expanded'));
+  const markup=quote(asset,prices?.[asset],+target,choice?{side:choice}:null,now,box.classList.contains('expanded'),+box.dataset.cut||0,+box.dataset.close||0);
   if(box.lastPaint!==markup){
     const before=box.querySelector('.spot strong')?.textContent;
     box.innerHTML=markup;box.lastPaint=markup;
     const price=box.querySelector('.spot strong');
-    if(before&&price&&before!==price.textContent)price.classList.add('quoteMoved');
+    if(before&&price&&before!==price.textContent){
+      price.classList.add('quoteMoved');
+      const stage=box.closest?.('.feedChart');
+      if(stage){
+        const number=v=>Number(v.replace(/[^0-9.]/g,''));
+        stage.dataset.move=number(price.textContent)>number(before)?'up':'down';
+      }
+    }
     if(!before)box.classList.add('traceReady');
     if(box.inspectAt!=null)inspectChart(box,box.inspectAt)}
  }

@@ -1,3 +1,4 @@
+import {adorn,evolution} from './collect.mjs?v=live1';
 import {esc,fmt} from './model.mjs';
 import {sprite} from './sprites.mjs?v=rise1';
 import {timeOfDay} from './companion.mjs?v=rise1';
@@ -43,13 +44,13 @@ export function changeDesign(design,area,index,key,p){
 const action=(op,key,label,cls='',attrs='')=>`<button type="button" class="${cls}" data-do="studio" data-val="${op}:${key}" ${attrs}>${label}</button>`;
 const roomLink=`<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 0 0-7-7L11 5M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 0 0 7 7l2-1.5"/></svg>`;
 
-function scene(parts,editable,area,slot){
+function scene(parts,editable,area,slot,worn){
  const [cloak,pet,side,...shelf]=parts;
  const piece=(cls,key,target,title,current=false)=>{
    const html=key==='none'?(editable&&cls.startsWith('prop')?'<i class="placement">+</i>':''):sprite(key);
-   if(!editable)return `<span class="piece ${cls}" title="${title}">${html}</span>`;
+   if(!editable)return `<span class="piece ${cls}" title="${title}">${html}${cls==='seer'?adorn(worn):''}</span>`;
    const active=current?' marked':'';
-   return action('piece',target,html,'piece '+cls+active,`title="${title}" aria-label="Edit ${title}"`);
+   return action('piece',target,html+(cls==='seer'?adorn(worn):''),'piece '+cls+active,`title="${title}" aria-label="Edit ${title}"`);
  };
  return `<div class="studioScene" data-hour="${timeOfDay()}" role="group" aria-label="Observatory with ${itemName(cloak)} cloak${pet==='none'?'':', '+itemName(pet)}">
    <i class="glint"></i><i class="glint"></i><i class="glint"></i><i class="glint"></i>
@@ -108,8 +109,9 @@ export function createStudio(){
    const hint=stale?'Changed on another device. Use Undo all to load the saved room.':changed?'Preview only. Save to update your public room.':rev?'Saved · Anyone with the link can visit.':'Save to publish your room on your profile.';
    return `<section class="studioPage">
     <div class="studioHead"><div><small>Observatory</small><h1>${mine?'My room':'@'+handle}</h1></div>${share}</div>
+    ${mine?`<div class="roomExtras"><a href="#evolution">${icon('spark')} ${evolution(me.points).name} · Lv. ${evolution(me.points).level}</a><a href="#boxes">${icon('pool')} Mystery Boxes</a></div>`:''}
     <div class="studioLayout"><div class="stagePanel">
-     ${scene(parts,mine,area,slot)}
+     ${scene(parts,mine,area,slot,mine?a.shop?.worn:a.shop?.guest)}
      <div class="ownerLine"><a href="${mine?'#me':'#player/'+id}">@<b>${handle}</b> ${icon('right')}</a>
        ${mine?`<span>${fmt(me.points)} XP <i>·</i> ${fmt(me.wins)} wins</span>`:'<span>Visiting</span>'}
      </div>
